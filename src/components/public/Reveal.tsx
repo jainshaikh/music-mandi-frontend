@@ -7,13 +7,17 @@ import styles from "./Reveal.module.css";
 
 // Ports the prototype's scroll-reveal behaviour (`.reveal` + IntersectionObserver
 // that adds `.on`) to a small per-instance wrapper instead of one global observer.
+// `soft` is the About page's gentler lift. Once revealed the element also gets
+// `data-revealed`, so children can react with `group-data-revealed:`.
 export default function Reveal({
   as: Tag = "div",
+  soft = false,
   className,
   children,
   ...rest
 }: {
   as?: ElementType;
+  soft?: boolean;
   className?: string;
   children: ReactNode;
   [key: string]: unknown;
@@ -27,6 +31,7 @@ export default function Reveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           el.classList.add(styles.on);
+          el.dataset.revealed = "";
           io.unobserve(el);
         }
       },
@@ -38,7 +43,11 @@ export default function Reveal({
 
   const Component = Tag as ElementType;
   return (
-    <Component ref={ref} className={cn(styles.reveal, className)} {...rest}>
+    <Component
+      ref={ref}
+      className={cn(styles.reveal, soft && styles.soft, className)}
+      {...rest}
+    >
       {children}
     </Component>
   );

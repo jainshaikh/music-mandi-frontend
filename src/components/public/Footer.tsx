@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/contact";
 
 function InstagramIcon() {
   return (
@@ -20,6 +21,38 @@ function InstagramIcon() {
   );
 }
 
+function LinkedInIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect
+        x="2.5"
+        y="2.5"
+        width="19"
+        height="19"
+        rx="4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <circle cx="7.3" cy="7.8" r="1.3" fill="currentColor" />
+      <rect x="6.2" y="10.2" width="2.2" height="7.3" fill="currentColor" />
+      <path
+        d="M11.6 10.2h2.1v1.2c.5-.9 1.4-1.4 2.6-1.4 2 0 3.2 1.3 3.2 3.7v3.8h-2.2v-3.4c0-1.2-.5-2-1.6-2-.9 0-1.5.6-1.7 1.2-.1.2-.1.5-.1.8v3.4h-2.2v-7.3z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+// YouTube and TikTok are hidden until their official profile URLs exist —
+// uncomment the icons and SOCIALS entries below and add the URLs then.
+/*
 function YouTubeIcon() {
   return (
     <svg
@@ -56,41 +89,14 @@ function TikTokIcon() {
     </svg>
   );
 }
+*/
 
-function LinkedInIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect
-        x="2.5"
-        y="2.5"
-        width="19"
-        height="19"
-        rx="4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <circle cx="7.3" cy="7.8" r="1.3" fill="currentColor" />
-      <rect x="6.2" y="10.2" width="2.2" height="7.3" fill="currentColor" />
-      <path
-        d="M11.6 10.2h2.1v1.2c.5-.9 1.4-1.4 2.6-1.4 2 0 3.2 1.3 3.2 3.7v3.8h-2.2v-3.4c0-1.2-.5-2-1.6-2-.9 0-1.5.6-1.7 1.2-.1.2-.1.5-.1.8v3.4h-2.2v-7.3z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
+// Official accounts only (QA MM-004).
 const SOCIALS = [
-  { href: "https://instagram.com", label: "Instagram", Icon: InstagramIcon },
-  { href: "https://youtube.com", label: "YouTube", Icon: YouTubeIcon },
-  { href: "https://tiktok.com", label: "TikTok", Icon: TikTokIcon },
-  { href: "https://linkedin.com", label: "LinkedIn", Icon: LinkedInIcon },
+  { href: INSTAGRAM_URL, label: "Instagram", Icon: InstagramIcon },
+  // { href: "", label: "YouTube", Icon: YouTubeIcon },
+  // { href: "", label: "TikTok", Icon: TikTokIcon },
+  { href: LINKEDIN_URL, label: "LinkedIn", Icon: LinkedInIcon },
 ];
 
 export default function Footer() {
@@ -162,6 +168,7 @@ export default function Footer() {
       </div>
       <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/9 pt-5 text-xs tracking-widest text-slate-500 uppercase sm:flex-row">
         <span>&copy; Music Mandi 2026 &middot; Pakistan</span>
+        <span>Developed by Black Lion</span>
       </div>
     </footer>
   );

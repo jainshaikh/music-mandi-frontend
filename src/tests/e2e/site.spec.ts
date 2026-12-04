@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 // Site-wide behaviour from the QA bug report.
 test("BUG-05: wheel scrolling keeps working after client-side navigation", async ({
@@ -58,13 +58,22 @@ test("BUG-09: targeting cards don't overlap and filters only narrow the estimate
   const estimate = page.locator("#audiencePulse");
   const value = async () => parseFloat((await estimate.textContent()) ?? "");
   const chips = page.locator('[class*="target-chipset"] button');
+  // QA MM-005: only Pakistan is selected by default, at the 130M maximum.
   await expect(chips.filter({ hasText: "Pakistan" })).toBeDisabled();
-  expect(await value()).toBe(180);
-  // Pakistan is 180M whatever the gender, so this toggles without narrowing.
+  await expect(chips.filter({ hasText: "Pakistan" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    page.locator('[class*="target-chipset"] button[aria-pressed="true"]'),
+  ).toHaveCount(1);
+  expect(await value()).toBe(130);
+  // The whole market is 130M whatever the gender, so this toggles without
+  // narrowing.
   const allGenders = chips.filter({ hasText: "All genders" });
   await allGenders.click();
-  await expect(allGenders).toHaveAttribute("aria-pressed", "false");
-  expect(await value()).toBe(180);
+  await expect(allGenders).toHaveAttribute("aria-pressed", "true");
+  expect(await value()).toBe(130);
   let previous = await value();
   for (const label of ["18 to 34", "Smartphone", "High data"]) {
     await chips.filter({ hasText: label }).click();
@@ -72,4 +81,77 @@ test("BUG-09: targeting cards don't overlap and filters only narrow the estimate
     expect(next).toBeLessThan(previous);
     previous = next;
   }
+});
+
+test.describe("MM-002: weekly Tamasha section plays the approved video", () => {
+  const weeklyVideo = (page: Page) => page.locator("#tamasha-launch video");
+
+  test("plays muted and looping once scrolled near", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#tamasha-launch").scrollIntoViewIfNeeded();
+    const video = weeklyVideo(page);
+    await expect(video).toHaveAttribute(
+      "poster",
+      "/assets/tamasha-weekly-desktop.webp",
+    );
+    await expect
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => ({
+          playing: !v.paused && v.readyState >= 2,
+          muted: v.muted,
+          loop: v.loop,
+        })),
+      )
+      .toMatchObject({ playing: true, muted: true, loop: true });
+    expect(
+      await video.evaluate((v: HTMLVideoElement) => v.currentSrc),
+    ).toContain("tamasha-weekly-desktop.mp4");
+  });
+
+  test("reduced motion shows the poster and never downloads the video", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("tamasha-weekly") && r.url().endsWith(".mp4"))
+        requests.push(r.url());
+    });
+    await page.goto("/");
+    await page.locator("#tamasha-launch").scrollIntoViewIfNeeded();
+    const video = weeklyVideo(page);
+    await expect(video).toHaveAttribute(
+      "poster",
+      "/assets/tamasha-weekly-desktop.webp",
+    );
+    await page.waitForTimeout(1500);
+    expect(requests).toEqual([]);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  });
+});
+
+test.describe("About page", () => {
+  test("the story lights up the paragraph being read", async ({ page }) => {
+    await page.goto("/about");
+    const first = page.getByText(
+      "For centuries, this land has sung in colour.",
+    );
+    const born = page.getByText("Music Mandi was born to build that system.");
+    await expect(first).toHaveClass(/opacity-100/);
+    await born.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect(born).toHaveClass(/opacity-100/);
+    await expect(first).toHaveClass(/opacity-30/);
+  });
+
+  test("fits a 320px screen without sideways scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/about");
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+  });
 });

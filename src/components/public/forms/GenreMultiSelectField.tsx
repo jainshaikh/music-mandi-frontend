@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 
 import { cn } from "@/lib/utils";
+import RequiredMark from "@/components/public/RequiredMark";
 import styles from "./GenreMultiSelectField.module.css";
 
 interface GenreMultiSelectFieldProps {
@@ -238,7 +239,10 @@ export default function GenreMultiSelectField({
 
   return (
     <div ref={wrapperRef} className={cn("field full", invalid && "invalid")}>
-      <label htmlFor={`${name}-search`}>{label}</label>
+      <label htmlFor={`${name}-search`}>
+        {label}
+        {required ? <RequiredMark /> : null}
+      </label>
 
       {/*
         These hidden inputs ensure FormData contains:

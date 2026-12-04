@@ -7,11 +7,15 @@ import { cn } from "@/lib/utils";
 const SLIDE_COUNT = 3;
 const AUTOPLAY_MS = 6500;
 
-// Each name has -desktop (1280w) and -640 .mp4 + .webp (poster) variants in
-// public/assets. Phones get the lighter 640w cut, shown whole as a 16:9 band.
+// Each name has -1920 and -960 .mp4 + .webp (first-frame poster) cuts in
+// public/assets, re-encoded from the 1080p originals at CRF 26 (QA MM-001 —
+// the old 1280w/640w CRF 27–28 cuts looked soft). Phones get the 960w cut,
+// shown whole as a 16:9 band. New sizes get new names: /assets is served
+// `immutable`, so overwriting a file in place would never reach visitors
+// who already cached it.
 const SLIDE_MEDIA = ["release-track", "tamasha-music", "tele-ads"];
 // Same range as Tailwind's `max-mm-sm:` (width < --breakpoint-mm-sm), so the
-// 640w media and the stacked phone layout always switch together.
+// 960w media and the stacked phone layout always switch together.
 const MOBILE_MEDIA = "(max-width: 619.98px)";
 
 // Desktop: the media fills the slide behind the copy. `top-px`, not
@@ -107,10 +111,10 @@ export default function HeroCarousel() {
       <div className={MEDIA_FRAME_CLASS}>
         {(i === 0 || mounted) && (
           <picture>
-            <source media={MOBILE_MEDIA} srcSet={`/assets/${name}-640.webp`} />
+            <source media={MOBILE_MEDIA} srcSet={`/assets/${name}-960.webp`} />
             <img
               className={MEDIA_CLASS}
-              src={`/assets/${name}-desktop.webp`}
+              src={`/assets/${name}-1920.webp`}
               alt=""
               fetchPriority={i === 0 ? "high" : "low"}
             />
@@ -134,13 +138,13 @@ export default function HeroCarousel() {
           >
             <source
               media={MOBILE_MEDIA}
-              src={`/assets/${name}-640.mp4`}
+              src={`/assets/${name}-960.mp4`}
               type="video/mp4"
             />
-            <source src={`/assets/${name}-desktop.mp4`} type="video/mp4" />
+            <source src={`/assets/${name}-1920.mp4`} type="video/mp4" />
           </video>
         )}
-        <div className="from-mm-ink max-mm-sm:block absolute inset-x-0 bottom-0 hidden h-1/3 bg-linear-to-t to-transparent" />
+        <div className="from-mm-ink max-mm-sm:block absolute inset-x-0 bottom-0 hidden h-1/5 bg-linear-to-t to-transparent" />
       </div>
     );
   };

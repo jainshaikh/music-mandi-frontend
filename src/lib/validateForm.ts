@@ -2,17 +2,19 @@
 // `validateForm()` helper. There is no backend wired up; this only toggles
 // `.invalid` on the nearest `.field` wrapper, focuses the first invalid
 // control, and scrolls it into view — matching the source's behaviour exactly.
+// Optional URL fields are checked too, but only once something is typed in.
 export function validateForm(form: HTMLFormElement): boolean {
   let ok = true;
-  const required = form.querySelectorAll<
+  const fields = form.querySelectorAll<
     HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  >("[required]");
+  >('[required], input[type="url"]');
 
-  required.forEach((el) => {
+  fields.forEach((el) => {
     const field = el.closest(".field");
-    let valid: boolean | string = el.value?.trim();
+    const value = el.value?.trim() ?? "";
+    let valid = el.required ? value !== "" : true;
 
-    if (el instanceof HTMLInputElement && el.type === "url" && valid) {
+    if (el instanceof HTMLInputElement && el.type === "url" && value) {
       valid = /^https:\/\//i.test(el.value);
     }
     if (el instanceof HTMLSelectElement && el.multiple) {

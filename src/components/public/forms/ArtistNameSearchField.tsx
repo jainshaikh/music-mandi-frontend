@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import RequiredMark from "@/components/public/RequiredMark";
 import type { SpotifySearchArtist } from "@/app/api/integrations/spotify-search/route";
 import styles from "./ArtistNameSearchField.module.css";
 
@@ -65,7 +66,10 @@ export default function ArtistNameSearchField({
 
   return (
     <div className={cn("field", styles["artist-search-field"])}>
-      <label htmlFor="artistName">Artist or band name</label>
+      <label htmlFor="artistName">
+        Artist or band name
+        <RequiredMark />
+      </label>
       <input
         id="artistName"
         name="artistName"

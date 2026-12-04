@@ -60,8 +60,19 @@ describe("estimateAudience (QA BUG-09)", () => {
     expect(estimateAudience(selection)).toBe(estimateAudience([...selection]));
   });
 
-  it("shows the full 180M for Pakistan + All genders (the default)", () => {
-    expect(BASE_AUDIENCE_MILLIONS).toBe(180);
-    expect(formatAudience(estimateAudience(DEFAULT_SELECTION))).toBe("180.0M");
+  it("starts at 130.0M with only Pakistan selected (QA MM-005)", () => {
+    expect(BASE_AUDIENCE_MILLIONS).toBe(130);
+    expect(
+      AUDIENCE_FILTERS.filter((_, i) => DEFAULT_SELECTION[i]).map(
+        (f) => f.label,
+      ),
+    ).toEqual(["Pakistan"]);
+    expect(formatAudience(estimateAudience(DEFAULT_SELECTION))).toBe("130.0M");
+  });
+
+  it("never exceeds the 130M maximum for any selection (QA MM-005)", () => {
+    for (const selection of allSelections()) {
+      expect(estimateAudience(selection)).toBeLessThanOrEqual(130);
+    }
   });
 });

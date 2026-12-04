@@ -53,5 +53,8 @@ test.describe("home page load budget", () => {
     expect(videoRequests.some((url) => url.includes("tele-ads-calling"))).toBe(
       false,
     );
+    expect(videoRequests.some((url) => url.includes("tamasha-weekly"))).toBe(
+      false,
+    );
   });
 });

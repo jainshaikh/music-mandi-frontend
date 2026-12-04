@@ -9,18 +9,16 @@ import {
   MAX_UPLOAD_LABEL,
   totalFileBytes,
 } from "@/lib/formSubmission";
+import {
+  BIO_MAX_LENGTH,
+  BIO_TOO_LONG_MESSAGE,
+  INVALID_LINK_MESSAGE,
+  LINK_FIELDS,
+  isHttpsUrl,
+} from "@/lib/artistSubmission";
 
 // Interim, frontend-hosted implementation — see docs/DECISIONS.md DEC-017.
 // Ported from music_mandi-website's own working /api/integrations/artist-submit.
-const GENRES = [
-  "Pop",
-  "Hip-hop",
-  "Rock",
-  "Electronic",
-  "Folk",
-  "Classical",
-  "Other",
-];
 
 export async function POST(request: Request) {
   const config = getSendGridConfig("ARTIST_TO_EMAIL");
@@ -45,30 +43,53 @@ export async function POST(request: Request) {
   const email = String(formData.get("email") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
-  const genres = formData
-    .getAll("genre")
-    .map(String)
-    .filter((g) => GENRES.includes(g));
+  // GenreMultiSelectField sends Spotify's genre ids as-is ("pop", "r-n-b",
+  // "pakistani hip hop"), so there's no fixed list to check them against.
+  const genres = [
+    ...new Set(
+      formData
+        .getAll("genre")
+        .map((g) => String(g).trim())
+        .filter(Boolean),
+    ),
+  ];
   const musicLink = String(formData.get("musicLink") ?? "").trim();
   const instagram = String(formData.get("instagram") ?? "").trim();
   const youtube = String(formData.get("youtube") ?? "").trim();
   const spotify = String(formData.get("spotify") ?? "").trim();
-  const bio = String(formData.get("bio") ?? "").trim();
+  // Browsers send textarea line breaks as CRLF, but the textarea's maxlength
+  // counts each as one character — normalise so both count the same.
+  const bio = String(formData.get("bio") ?? "")
+    .replace(/\r\n/g, "\n")
+    .trim();
   const heard = String(formData.get("heard") ?? "").trim();
 
   if (
     !fullName ||
     !artistName ||
     !email ||
+    !phone ||
     !city ||
     genres.length === 0 ||
-    !musicLink ||
     !bio
   ) {
     return Response.json(
       { error: "Please fill in all required fields." },
       { status: 400 },
     );
+  }
+
+  if (bio.length > BIO_MAX_LENGTH) {
+    return Response.json({ error: BIO_TOO_LONG_MESSAGE }, { status: 400 });
+  }
+
+  // The link fields are optional; a link is only checked when one is given.
+  const invalidLink = LINK_FIELDS.some((field) => {
+    const link = String(formData.get(field) ?? "").trim();
+    return link !== "" && !isHttpsUrl(link);
+  });
+  if (invalidLink) {
+    return Response.json({ error: INVALID_LINK_MESSAGE }, { status: 400 });
   }
 
   const files = formData
@@ -78,7 +99,7 @@ export async function POST(request: Request) {
   if (totalFileBytes(files) > MAX_UPLOAD_BYTES) {
     return Response.json(
       {
-        error: `Uploaded files add up to more than ${MAX_UPLOAD_LABEL}. Please share a link to your music instead.`,
+        error: `Uploaded files add up to more than ${MAX_UPLOAD_LABEL}. Please add a link under Other links instead.`,
       },
       { status: 400 },
     );
@@ -97,13 +118,13 @@ export async function POST(request: Request) {
     `Full name: ${fullName}`,
     `Artist / band name: ${artistName}`,
     `Email: ${email}`,
-    phone && `Phone: ${phone}`,
+    `Phone: ${phone}`,
     `City: ${city}`,
     `Genre: ${genres.join(", ")}`,
-    `Music link: ${musicLink}`,
     instagram && `Instagram: ${instagram}`,
     youtube && `YouTube: ${youtube}`,
     spotify && `Spotify: ${spotify}`,
+    musicLink && `Other links: ${musicLink}`,
     heard && `Heard about us via: ${heard}`,
     "",
     "Bio:",

@@ -28,9 +28,10 @@ Implemented:
   `/tele-ads/dashboard`, which isn't migrated yet and will 404 until it is).
   `page-shell` and `route-kicker` were promoted to shared.css, since they're
   now used by 2+ migrated pages, not just one.
-- `/about` migrated from music_mandi-website: RouteArt (spinning-disc hero
-  decoration). `brand-gradient` promoted to shared.css for the same reason
-  (used by both about and tele-ads).
+- `/about` migrated from music_mandi-website, then rebuilt in TSX + Tailwind
+  to the approved editorial design (QA MM-006, DEC-045): photo sections,
+  spinning-disc hero, scroll-lit story copy (`about/StoryCopy`).
+  `brand-gradient` promoted to shared.css (used by both about and tele-ads).
 - `/contact` migrated from music_mandi-website: ContactForm. Submission now
   POSTs to `/api/integrations/contact`, an interim frontend-hosted SendGrid
   route (see DEC-017) — real email, not simulated.
@@ -430,6 +431,18 @@ Implemented:
     full 16:9 frame (DEC-042).
   - BUG-04 (footer social links): pending — needs the official profile
     URLs from the project owner.
+- Bug sheet 01/12 (Submit Music form, 5 bugs, DEC-046):
+  - #1 "Link to your music" → optional "Other links" next to Spotify;
+    #3 all link fields optional (validated only when filled, form + route);
+    #4 red asterisk on every required field (Phone now required by the
+    route too); #5 bio capped at 100 characters with a live counter
+    (form + route): done.
+  - Also fixed: the route rejected every submission (400) because it
+    filtered the genre picker's lowercase values against the old dropdown's
+    capitalised list.
+  - #2 (250 MB audio uploads): blocked — deferred to the backend team
+    (needs direct-to-storage uploads; Vercel caps request bodies at
+    ~4.5 MB). 4 MB limit unchanged.
 In Progress:
 - Migrating the remaining public pages from music_mandi-website (labels,
   tamasha (+pitch), 4 legal pages, login) — not started yet
@@ -470,7 +483,7 @@ Dashboards:
 | Home page visual parity          | ✅ Verified against `music_mandi-website` running side-by-side (hero, loader, nav, footer, FAQ interactivity, DOM structure of every section)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | HeroCarousel Tailwind conversion | ✅ Verified computed styles (height/min-height/padding/align-items/font-size) at 3 breakpoints (desktop ~1280px, ~800px, mobile 375px) against a pre-change baseline — all match exactly after fixing one missed `min-height: 720px` override at ≤620px, caught by this same diffing. Slide switching (auto-advance, dots, prev/next), gradient text, video shade, and controls all verified visually and via computed style in-browser. No console errors. Confirmed via direct video-element inspection that slide 1's video no longer autoplays/eager-loads in the background when inactive (the bug fix from DEC-019).                                                                                                                                        |
 | Tele-ads pages parity            | ✅ Verified in-browser: hero video, precision/targeting/FAQ/CTA sections render correctly, no console errors; targeting chip interactivity and cross-file FAQ border-radius override both confirmed working                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| About page parity                | ✅ Verified in-browser: hero + RouteArt disc, all content sections, `brand-gradient` shared-class promotion confirmed rendering correctly, no console errors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| About page parity                | ✅ Rebuilt to the approved design (DEC-045) and compared section by section against it at 1440 px and 390 px; no horizontal scroll from 320 px up; e2e: story highlight + 320 px fit |
 | Contact page parity              | ✅ Verified in-browser: all sections render, no console errors; form now POSTs to the real `/api/integrations/contact` SendGrid route instead of simulating success (DEC-017)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Artist submit page parity        | ✅ Verified in-browser: MarketingHero/RouteArt, all form fields, no console errors; multi-select genre toggle works; submit now POSTs to the real `/api/integrations/artist-submit` SendGrid route (DEC-017). Fixed a real bug caught here: `ArtistNameSearchField` was missing the base `.field` class, breaking its layout. No regressions on about/contact/tele-ads after the shared-class refactor (re-verified all four).                                                                                                                                                                                                                                                                                                                                    |
 | Campaign builder parity          | ✅ Verified in-browser end to end: all 5 steps (setup, budget, audience, creative, review), stepper nav, date picker (open/select/close), city picker (search/select/badge), budget total↔daily toggle + slider, dual age range slider, SMS live-preview binding, ad preview modal (3 cards, correct SMS text), policy-gated submit button, contact modal. `onAccountSubmit` now POSTs to the real `/api/integrations/campaign-submit` SendGrid route (DEC-017); localStorage write (`submitted: true`) → confirmation screen → create-another reset still verified. Mobile viewport (375px) responsive collapse confirmed. No console errors.                                                                                                                    |

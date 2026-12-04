@@ -6,6 +6,12 @@
     transform 0.95s var(--mm-ease);
 }
 
+/* Must come before `.on`, which has the same specificity and has to win. */
+.reveal.soft {
+  transform: translateY(34px);
+  transition-duration: 0.75s;
+}
+
 .reveal.on {
   opacity: 1;
   transform: none;

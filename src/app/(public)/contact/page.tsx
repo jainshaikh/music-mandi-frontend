@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { TAMASHA_PHONE } from "@/lib/contact";
 import PageShell from "@/components/public/PageShell";
 import ContactForm from "@/components/public/forms/ContactForm";
 import styles from "./page.module.css";
@@ -33,6 +34,10 @@ export default function ContactPage() {
           <div className={styles["contact-intro"]}>
             <h1>{TITLE}</h1>
             <p>{DESCRIPTION}</p>
+            <div className={styles["contact-phone"]}>
+              <span>Call Tamasha Music</span>
+              <a href={TAMASHA_PHONE.tel}>{TAMASHA_PHONE.display}</a>
+            </div>
           </div>
           <div className={styles["contact-form-shell"]}>
             <ContactForm />

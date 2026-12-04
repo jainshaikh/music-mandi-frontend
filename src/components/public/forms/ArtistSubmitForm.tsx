@@ -7,8 +7,15 @@ import Field from "@/components/public/Field";
 import ArtistNameSearchField from "@/components/public/forms/ArtistNameSearchField";
 import GenreMultiSelectField from "@/components/public/forms/GenreMultiSelectField";
 import ConfirmCard from "@/components/public/ConfirmCard";
+import RequiredMark from "@/components/public/RequiredMark";
 
 import { validateForm } from "@/lib/validateForm";
+import { INSTAGRAM_URL } from "@/lib/contact";
+import {
+  BIO_MAX_LENGTH,
+  BIO_TOO_LONG_MESSAGE,
+  INVALID_LINK_MESSAGE,
+} from "@/lib/artistSubmission";
 
 import {
   MAX_UPLOAD_BYTES,
@@ -63,6 +70,10 @@ export default function ArtistSubmitForm() {
   const [artistGenres, setArtistGenres] = useState<string[]>([]);
 
   const [genreError, setGenreError] = useState(false);
+
+  // Controlled for the live character counter; `maxLength` on the textarea
+  // already stops typing or pasting past the limit.
+  const [bio, setBio] = useState("");
 
   // Toggled on the DOM like validateForm's `.invalid`,
   // so the file field shares the same error styling
@@ -209,7 +220,7 @@ export default function ArtistSubmitForm() {
 
             <a
               className="btn"
-              href="https://instagram.com"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener"
             >
@@ -277,24 +288,6 @@ export default function ArtistSubmitForm() {
         />
 
         <div className="field full">
-          <label htmlFor="musicLink">Link to your music</label>
-
-          <input
-            id="musicLink"
-            name="musicLink"
-            type="url"
-            placeholder="https://open.spotify.com/track/..."
-            required
-          />
-
-          <span className="helper">
-            Spotify, SoundCloud, YouTube, or Google Drive all work.
-          </span>
-
-          <span className="error">Add a valid https:// link.</span>
-        </div>
-
-        <div className="field full">
           <label htmlFor="files">Upload files (optional)</label>
 
           <input
@@ -307,21 +300,24 @@ export default function ArtistSubmitForm() {
           />
 
           <span className="helper">
-            MP3 or WAV, up to {MAX_UPLOAD_LABEL} in total. Bigger file? Use the
-            music link above instead.
+            Supported formats: MP3 or WAV. Maximum size: {MAX_UPLOAD_LABEL} in
+            total. Bigger file? Add a link under Other links instead.
           </span>
 
           <span className="error">
             These files add up to more than {MAX_UPLOAD_LABEL}. Remove some, or
-            share a link to your music above instead.
+            add a link under Other links instead.
           </span>
         </div>
 
+        {/* Links are all optional: Instagram | YouTube, then Spotify | Other
+            links. A link is only validated once one is typed in. */}
         <Field
           label="Instagram"
           name="instagram"
           type="url"
           placeholder="https://instagram.com/yourhandle"
+          error={INVALID_LINK_MESSAGE}
         />
 
         <Field
@@ -329,6 +325,7 @@ export default function ArtistSubmitForm() {
           name="youtube"
           type="url"
           placeholder="https://youtube.com/@yourchannel"
+          error={INVALID_LINK_MESSAGE}
         />
 
         <Field
@@ -340,17 +337,44 @@ export default function ArtistSubmitForm() {
           onChange={(e) => setSpotifyUrl(e.target.value)}
           helper="Filled in automatically when you pick a match above — edit or clear it any time."
           placeholder="https://open.spotify.com/artist/..."
+          error={INVALID_LINK_MESSAGE}
+        />
+
+        <Field
+          label="Other links"
+          name="musicLink"
+          type="url"
+          helper="SoundCloud, Google Drive, a website — any other link to your music."
+          placeholder="https://soundcloud.com/..."
+          error={INVALID_LINK_MESSAGE}
         />
 
         <div className="field full">
-          <label htmlFor="bio">Tell us about yourself</label>
+          <label htmlFor="bio">
+            Tell us about yourself
+            <RequiredMark />
+          </label>
 
           <textarea
             id="bio"
             name="bio"
             placeholder="A few lines about your sound, influences, and story."
+            maxLength={BIO_MAX_LENGTH}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            aria-describedby="bio-count"
             required
           />
+
+          <div className="flex gap-3">
+            <span className="helper text-rose-400!" aria-live="polite">
+              {bio.length >= BIO_MAX_LENGTH ? BIO_TOO_LONG_MESSAGE : ""}
+            </span>
+
+            <span id="bio-count" className="helper ml-auto tabular-nums">
+              {bio.length}/{BIO_MAX_LENGTH}
+            </span>
+          </div>
 
           <span className="error">Tell us a little about yourself.</span>
         </div>

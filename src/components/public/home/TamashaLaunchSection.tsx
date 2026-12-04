@@ -1,4 +1,5 @@
 import Image from "next/image";
+import LazyVideo from "@/components/public/LazyVideo";
 
 export default function TamashaLaunchSection() {
   return (
@@ -19,13 +20,15 @@ export default function TamashaLaunchSection() {
           Launching a weekly home for original Pakistani music.
         </h2>
       </div>
-      <div className="relative mt-6 min-h-90 w-full overflow-hidden rounded-2xl border border-black/16 bg-neutral-950 shadow-2xl md:mt-9 md:min-h-[min(72vh,760px)] md:rounded-3xl">
-        <Image
-          src="/images/tamasha-banner.jpg"
-          alt="Tamasha Music artist campaign banner"
-          fill
-          sizes="100vw"
-          className="object-cover"
+      {/* Approved looping video (QA MM-002). A 16:9 box matching the
+          1280×720 source, so phones see the whole frame instead of a narrow
+          object-cover slice; capped at 760px tall on very wide screens. */}
+      <div className="relative mt-6 aspect-video max-h-190 w-full overflow-hidden rounded-2xl border border-black/16 bg-neutral-950 shadow-2xl md:mt-9 md:rounded-3xl">
+        <LazyVideo
+          src="/assets/tamasha-weekly-desktop.mp4"
+          mobileSrc="/assets/tamasha-weekly-640.mp4"
+          poster="/assets/tamasha-weekly-desktop.webp"
+          className="absolute inset-0 h-full w-full object-cover"
         />
       </div>
     </section>

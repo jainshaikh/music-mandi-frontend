@@ -111,7 +111,7 @@ export default function TeleAdsPage() {
             poster="/assets/tele-ads-desktop.webp"
             eagerPoster
           />
-          <div className={styles["tele-detail-video-shade"]}></div>
+
           <div className={styles["tele-clean-copy"]}>
             <span className="route-kicker">A Music Mandi Product</span>
             <h1>{TITLE}</h1>

@@ -14,7 +14,8 @@ type LazyVideoProps = {
 
 // Muted looping decorative video that downloads nothing — not even its
 // poster, unless `eagerPoster` — until it scrolls near the viewport, and only
-// plays while visible.
+// plays while visible. With prefers-reduced-motion it stays on the poster and
+// never downloads the video.
 export default function LazyVideo({
   src,
   poster,
@@ -24,15 +25,21 @@ export default function LazyVideo({
 }: LazyVideoProps) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const [near, setNear] = useState(false);
+  const [still, setStill] = useState(false);
+  const loadVideo = near && !still;
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    setStill(reduceMotion);
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setNear(true);
-          video.play().catch(() => {});
+          if (!reduceMotion) video.play().catch(() => {});
         } else {
           video.pause();
         }
@@ -50,13 +57,13 @@ export default function LazyVideo({
       muted
       loop
       playsInline
-      autoPlay={near}
-      preload={near ? "auto" : "none"}
+      autoPlay={loadVideo}
+      preload={loadVideo ? "auto" : "none"}
       poster={near || eagerPoster ? poster : undefined}
-      src={near && !mobileSrc ? src : undefined}
+      src={loadVideo && !mobileSrc ? src : undefined}
       aria-hidden="true"
     >
-      {near && mobileSrc ? (
+      {loadVideo && mobileSrc ? (
         <>
           <source media="(max-width: 620px)" src={mobileSrc} type="video/mp4" />
           <source src={src} type="video/mp4" />

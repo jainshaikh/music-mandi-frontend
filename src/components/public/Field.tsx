@@ -1,5 +1,6 @@
 import { ChangeEvent } from "react";
 import { cn } from "@/lib/utils";
+import RequiredMark from "@/components/public/RequiredMark";
 
 type FieldProps = {
   label: string;
@@ -30,7 +31,10 @@ export default function Field({
 }: FieldProps) {
   return (
     <div className={cn("field", full && "full")}>
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={name}>
+        {label}
+        {required ? <RequiredMark /> : null}
+      </label>
       <input
         id={name}
         name={name}
