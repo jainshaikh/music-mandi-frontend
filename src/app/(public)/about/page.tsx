@@ -337,12 +337,12 @@ export default function AboutPage() {
                 {/* The pair opens outward from the line between them. */}
                 <div className={CURTAIN} data-about-curtain="left" />
               </figure>
-              <div className="relative order-last col-span-2 flex h-24 items-center justify-center gap-4 md:order-none md:h-auto md:w-56 md:flex-col md:self-stretch">
+              <div className="relative order-last col-span-2 flex h-24 items-center justify-center gap-4 md:order-0 md:h-auto md:w-56 md:flex-col md:self-stretch">
                 <span className="via-mm-brand-1/60 absolute inset-x-8 top-1/2 h-px bg-linear-to-r from-transparent to-transparent md:inset-x-auto md:inset-y-12 md:left-1/2 md:h-auto md:w-px md:bg-linear-to-b" />
                 <i className="animate-about-node bg-mm-ink relative size-11 rounded-full border border-white/14 md:size-18" />
                 <i className="animate-about-node from-mm-brand-1/20 to-mm-brand-2/15 relative size-8 rounded-full border border-white/14 bg-linear-to-br delay-600 md:size-12" />
                 <i className="animate-about-node bg-mm-tele-pink shadow-mm-brand-1/50 relative size-4 rounded-full shadow-lg delay-1100 md:size-5" />
-                <span className="relative text-[9px] tracking-[0.16em] text-slate-400 md:rotate-180 md:[writing-mode:vertical-rl]">
+                <span className="text-mm-9 relative tracking-[0.16em] text-slate-400 md:rotate-180 md:[writing-mode:vertical-rl]">
                   ARTIST → RIGHTS → REACH
                 </span>
               </div>
