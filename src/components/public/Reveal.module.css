@@ -1,18 +1,28 @@
-.reveal {
+/* The hidden starting state applies only once the page is known to run
+   JavaScript: the public layout's inline script sets `data-js` before first
+   paint. Without JavaScript, or if hydration never arrives (the flag is
+   dropped after 8s), content simply shows (PERF-01). */
+:global(.mm-public[data-js]) .reveal {
   opacity: 0;
   transform: translateY(70px) rotate(1deg);
+}
+
+.reveal {
   transition:
     opacity 0.95s var(--mm-ease),
     transform 0.95s var(--mm-ease);
 }
 
 /* Must come before `.on`, which has the same specificity and has to win. */
-.reveal.soft {
+:global(.mm-public[data-js]) .reveal.soft {
   transform: translateY(34px);
+}
+
+.reveal.soft {
   transition-duration: 0.75s;
 }
 
-.reveal.on {
+:global(.mm-public[data-js]) .reveal.on {
   opacity: 1;
   transform: none;
 }

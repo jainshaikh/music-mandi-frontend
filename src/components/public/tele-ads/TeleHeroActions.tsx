@@ -1,5 +1,4 @@
-"use client";
-
+// A plain link: no client JavaScript needed (PERF-10).
 import Link from "next/link";
 
 // The source also wires up "See how" / "Hear a sample" buttons via

@@ -46,14 +46,22 @@
   --color-mm-hairline: #333;
   --color-mm-navy: var(--mm-navy);
   --color-mm-hero-btn: rgba(10, 12, 20, 0.6);
-  --color-mm-dot: #555;
+  /* Muted Gray (DESIGN.md): the inactive hero dots. #555 measured 2.65:1
+     against the hero, under the 3:1 a control needs (A11Y-24). */
+  --color-mm-dot: #90a1b9;
+  /* Button Ink (DESIGN.md): text on the brand gradient. White on the
+     gradient measured 2.6–3.7:1; Button Ink is 5.2:1 at the pink end and more
+     everywhere else (A11Y-02, A11Y-03). */
+  --color-mm-button-ink: #090d18;
 
   --spacing-mm-gutter: var(--mm-pad);
   --spacing-mm-chrome-top: 34px;
   --spacing-mm-chrome-top-sm: 38px;
   --spacing-mm-navlinks: clamp(7px, 1.15vw, 17px);
   --spacing-mm-menu-hide: 110%;
-  --spacing-mm-final-disc: clamp(90px, 14vw, 180px);
+  /* 11vw (was 14vw) with the disc 4% from the corner: it keeps at least 21px
+     clear of the closing headline at every width (VIS-10); 180px from 1636px. */
+  --spacing-mm-final-disc: clamp(90px, 11vw, 180px);
   --spacing-mm-2xs: 7px;
   --spacing-mm-sm: 17px;
   --spacing-mm-md: 19px;
@@ -140,6 +148,24 @@
   top: 0;
 }
 
+/* PERF-07: for a returning visitor who dismissed the bar, the inline script
+   in the public layout sets `data-ann="dismissed"` before first paint, so the
+   bar is never drawn and the nav starts at the top: no slide, no layout
+   shift. A live dismissal (no attribute yet) still animates. */
+.mm-public[data-ann="dismissed"] .mm-announcement {
+  translate: 0 -100%;
+  visibility: hidden;
+  transition: none;
+}
+
+/* Only the `top` ease is dropped; the scroll-compact easing stays. */
+.mm-public[data-ann="dismissed"] .mm-nav {
+  top: 0;
+  transition:
+    background-color 0.3s ease,
+    padding 0.3s ease;
+}
+
 /* Asymmetric grid templates have no Tailwind theme namespace of their own —
    `@utility` is Tailwind's supported way to add a named class for a value a
    theme namespace can't express, short of `grid-cols-[...]` arbitrary syntax. */
@@ -155,12 +181,11 @@
   grid-template-columns: 1fr auto;
 }
 
-/* The custom cursor's width/height are also driven by raw inline styles on
-   every pointer move (position tracking) — `transition-all` would put a lag
-   on that tracking, and Tailwind has no built-in width+height property
-   group, so this is scoped to exactly the two properties that should ease. */
+/* The custom cursor dot grows over links by its `scale` (composited, no
+   layout; ANI-07). Only `scale` eases: its position is an inline
+   `transform` written on every pointer move, which must not lag. */
 @utility transition-mm-size {
-  transition-property: width, height;
+  transition-property: scale;
   transition-duration: 250ms;
   transition-timing-function: var(--mm-ease);
 }
@@ -177,10 +202,11 @@
 
 /* Mobile menu open/close needs an asymmetric `visibility` delay (instant on
    open, deferred on close until the slide-out finishes) — same reasoning as
-   transition-mm-nav above. */
+   transition-mm-nav above. The slide is `translate`, not `transform`: Tailwind
+   v4's translate-* utilities set the standalone `translate` property (ANI-02). */
 @utility transition-mm-menu-open {
   transition:
-    transform 0.72s var(--mm-ease),
+    translate 0.72s var(--mm-ease),
     opacity 0.28s ease,
     visibility 0s;
 }
@@ -223,29 +249,31 @@
   text-shadow: 0 4px 34px rgba(0, 0, 0, 0.38);
 }
 
-/* Slide crossfade: opacity and the entrance transform ease at different
+/* Slide crossfade: opacity and the entrance translate ease at different
    durations, so (like transition-mm-nav above) this needs a bundled value
-   rather than Tailwind's single-duration transition utilities. */
+   rather than Tailwind's single-duration transition utilities. `translate`
+   (not `transform`) because translate-x-* sets the `translate` property. */
 @utility transition-mm-slide {
   transition:
     opacity 0.65s ease,
-    transform 0.8s var(--mm-ease);
+    translate 0.8s var(--mm-ease);
 }
 
 @utility transition-mm-menu-closed {
   transition:
-    transform 0.72s var(--mm-ease),
+    translate 0.72s var(--mm-ease),
     opacity 0.28s ease,
     visibility 0s linear 0.72s;
 }
 
 /* PartnerRunway */
 
-/* Infinite horizontal marquee — the logo list is rendered twice (see the
-   component), and this animation scrolls exactly one set's width to the
-   left before looping, so the seam is invisible. The `-10px` matches half
-   of the `gap-5` (20px) between logos, correcting for the gap that sits
-   right at the seam between the two rendered copies. */
+/* Infinite horizontal marquee — the track holds two identical copies (see
+   the component) and this scrolls exactly one copy's width before looping,
+   so the seam is invisible. The `-10px` is half of the `gap-5` (20px)
+   that sits at the seam. Each copy is two logo sets wide (about 2,160px), so
+   no screen up to that width ever sees the end of the belt (ANI-03); 48s
+   keeps the old pace of one set per 24s. */
 @keyframes partner-runway-scroll {
   to {
     transform: translateX(calc(-50% - 10px));
@@ -253,20 +281,21 @@
 }
 
 @utility animate-marquee {
-  animation: partner-runway-scroll 24s linear infinite;
+  animation: partner-runway-scroll 48s linear infinite;
 }
 
 /* DspMarquee */
 
 /* Two rows scroll opposite directions at different speeds — same seamless
-   double-render technique as animate-marquee above, but without the
-   half-gap correction (this row's items sit flush, not gapped at the seam). */
+   double-render technique as animate-marquee above. The `-6px` is half of
+   the rows' 12px gap, so the loop lands exactly one copy along and the seam
+   no longer jumps (ANI-03). */
 @keyframes dsp-marquee-scroll {
   from {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% - 6px));
   }
 }
 
@@ -328,17 +357,10 @@
   animation: orbit-spin 10s linear infinite;
 }
 
-/* The ring/core must scale as a percentage of their parent, not a fixed
-   pixel size, so the orbit never overflows a narrower parent on mobile —
-   the parent now has a definite size (aspect-square + w-full), so percentage
-   sizing on these absolutely-positioned children works correctly. Tailwind's
-   size utilities are either the fixed spacing scale or a small enumerated
-   set of fractions (1/2, 1/3, 3/4, ...), with nothing at 84%/42%, hence
-   these two custom utilities. */
-@utility size-mm-orbit-ring {
-  width: 84%;
-  height: 84%;
-}
+/* The Fair Rights badge sizes as a percentage of its parent, so it never
+   overflows a narrower parent on mobile; Tailwind has no 42% size step. (The
+   orbit ring that once sat around it is intentionally not rendered, and its
+   token is gone: ANI-05, DEC-053.) */
 
 @utility size-mm-orbit-core {
   width: 42%;
@@ -389,7 +411,10 @@
   animation: about-bar 1.1s ease-in-out infinite alternate;
 }
 
-/* Light line scanning down the group photo. */
+/* Light line scanning up and down the group photo. It runs on a transparent
+   track as tall as the photo, so 60% of the track's own height is 60% of the
+   photo's at every size. (It used `60cqh` on a size container, but Chrome
+   resolved cqh to 0 there, so the line only faded in place: a blink.) */
 @keyframes about-scan {
   0%,
   100% {
@@ -397,7 +422,7 @@
     opacity: 0.25;
   }
   50% {
-    transform: translateY(340px);
+    transform: translateY(60%);
     opacity: 0.9;
   }
 }
@@ -447,12 +472,34 @@
 @keyframes about-node {
   50% {
     transform: scale(1.12);
-    border-color: rgba(255, 91, 145, 0.5);
   }
 }
 
+@keyframes about-node-ring {
+  50% {
+    opacity: 1;
+  }
+}
+
+/* The pink border pulse is a ring on a pseudo-element whose opacity animates
+   (ANI-01), instead of animating border-color, which repainted every frame.
+   It takes the node's own border width, so a node without a border shows no
+   ring, as before. */
 @utility animate-about-node {
   animation: about-node 3.2s ease-in-out infinite;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border-style: inherit;
+    border-width: inherit;
+    border-color: rgba(255, 93, 144, 0.5);
+    opacity: 0;
+    animation: about-node-ring 3.2s ease-in-out infinite;
+    animation-delay: inherit;
+    pointer-events: none;
+  }
 }
 
 /* Partner track: the line breathes while dots travel along it. */
@@ -469,7 +516,7 @@
 
 @keyframes about-travel {
   from {
-    left: 10%;
+    transform: translateX(0);
     opacity: 0;
   }
   10%,
@@ -477,11 +524,24 @@
     opacity: 1;
   }
   to {
-    left: 90%;
+    transform: translateX(80cqw);
     opacity: 0;
   }
 }
 
 @utility animate-about-travel {
   animation: about-travel 5s linear infinite;
+}
+
+/* PERF-01: the About hero copy rises in from first paint, with no JavaScript:
+   the same 34px lift and 0.75s on the shared curve as Reveal's soft mode. */
+@keyframes mm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+
+@utility animate-mm-rise {
+  animation: mm-rise 0.75s var(--mm-ease) both;
 }

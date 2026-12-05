@@ -32,11 +32,17 @@ const DSPS: Dsp[] = [
   { slug: "pandora", name: "Pandora", src: "/images/dsp-pandora.svg" },
 ];
 
+// Each service is announced once (A11Y-26): the reversed row and each row's
+// loop copy are hidden from assistive tech, and the icons are decorative
+// because the name is written under each one.
 function Row({ reverse }: { reverse: boolean }) {
   const list = reverse ? [...DSPS].reverse() : DSPS;
   const doubled = [...list, ...list];
   return (
-    <div className="group/belt relative my-4 overflow-hidden border-y border-white/10 mask-[linear-gradient(90deg,transparent,black_7%,black_93%,transparent)]">
+    <div
+      aria-hidden={reverse || undefined}
+      className="group/belt relative my-4 overflow-hidden border-y border-white/10 mask-[linear-gradient(90deg,transparent,black_7%,black_93%,transparent)]"
+    >
       <div
         className={cn(
           "group-hover/belt:paused flex w-max gap-3",
@@ -46,15 +52,16 @@ function Row({ reverse }: { reverse: boolean }) {
         {doubled.map((dsp, i) => (
           <div
             key={`${dsp.slug}-${i}`}
-            className="group/card ease-mm flex h-20.5 w-34.5 shrink-0 flex-col items-center justify-center gap-2.25 transition-all duration-300 max-sm:h-18.5 max-sm:w-29 pointer-fine:group-hover/card:-translate-y-1.25 pointer-fine:group-hover/card:scale-104"
+            aria-hidden={i >= list.length || undefined}
+            className="group/card ease-mm flex h-20.5 w-34.5 shrink-0 flex-col items-center justify-center gap-2.25 transition-[translate,scale] duration-300 max-sm:h-18.5 max-sm:w-29 pointer-fine:group-hover/card:-translate-y-1.25 pointer-fine:group-hover/card:scale-104"
           >
             <Image
               src={dsp.src}
-              alt={dsp.name}
+              alt=""
               width={34}
               height={34}
               unoptimized={dsp.src.startsWith("http")}
-              className="ease-mm h-8 w-8 object-contain opacity-60 brightness-200 grayscale transition-all duration-300 max-sm:h-7.5 max-sm:w-7.5 pointer-fine:group-hover/card:scale-114 pointer-fine:group-hover/card:opacity-100 pointer-fine:group-hover/card:brightness-100 pointer-fine:group-hover/card:grayscale-0"
+              className="ease-mm h-8 w-8 object-contain opacity-60 brightness-200 grayscale transition-[scale,opacity,filter] duration-300 max-sm:h-7.5 max-sm:w-7.5 pointer-fine:group-hover/card:scale-114 pointer-fine:group-hover/card:opacity-100 pointer-fine:group-hover/card:brightness-100 pointer-fine:group-hover/card:grayscale-0"
             />
             <b className="ease-mm text-xs font-normal text-slate-400 transition-colors duration-300 pointer-fine:group-hover/card:text-white">
               {dsp.name}
@@ -70,7 +77,7 @@ export default function DspMarquee() {
   return (
     <section
       data-pause-offscreen
-      className="bg-mm-navy sm:px-mm-gutter grid min-h-130 grid-cols-1 gap-10 px-6 py-14 text-white md:grid-cols-12 md:gap-16 md:py-24"
+      className="bg-mm-navy px-mm-gutter grid min-h-130 grid-cols-1 gap-10 py-14 text-white md:grid-cols-12 md:gap-16 md:py-24"
     >
       <div className="flex flex-col justify-center md:col-span-4">
         <div className="eyebrow">Global distribution</div>
@@ -87,9 +94,9 @@ export default function DspMarquee() {
       </div>
 
       <div className="relative flex flex-col justify-center overflow-hidden md:col-span-8">
-        <div className="from-mm-brand-1 to-mm-brand-2 z-2 mb-6 w-max bg-linear-to-br text-6xl font-black text-white sm:absolute sm:top-0 sm:right-0 sm:mb-0">
+        <div className="from-mm-brand-1 to-mm-brand-2 text-mm-button-ink z-2 mb-6 w-max bg-linear-to-br text-6xl font-black sm:absolute sm:top-0 sm:right-0 sm:mb-0">
           100+
-          <small className="block text-xs tracking-widest text-slate-400 uppercase">
+          <small className="block text-xs tracking-widest uppercase">
             global platforms
           </small>
         </div>

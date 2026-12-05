@@ -44,7 +44,9 @@
   color: #fff;
 }
 
-.artist-search-results button:hover {
+/* The keyboard's active option (A11Y-17) looks the same as the hovered one. */
+.artist-search-results button:hover,
+.artist-search-results button[aria-selected="true"] {
   background: rgba(255, 255, 255, 0.06);
 }
 

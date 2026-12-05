@@ -37,7 +37,7 @@
 }
 
 :global(.field.invalid) .multi-select-trigger {
-  border-color: #ff4f73;
+  border-color: #ff708f;
 }
 
 .multi-select-caret {
@@ -84,8 +84,4 @@
   width: auto;
   flex-shrink: 0;
   accent-color: #ff1972;
-}
-
-.date-picker-trigger .placeholder {
-  color: #6b7383;
 }

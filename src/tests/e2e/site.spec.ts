@@ -90,9 +90,11 @@ test.describe("MM-002: weekly Tamasha section plays the approved video", () => {
     await page.goto("/");
     await page.locator("#tamasha-launch").scrollIntoViewIfNeeded();
     const video = weeklyVideo(page);
+    // The poster is a responsive <picture> (PERF-03); the video takes the
+    // file the picture chose, here the desktop one.
     await expect(video).toHaveAttribute(
       "poster",
-      "/assets/tamasha-weekly-desktop.webp",
+      /\/assets\/tamasha-weekly-desktop\.webp$/,
     );
     await expect
       .poll(() =>
@@ -120,9 +122,11 @@ test.describe("MM-002: weekly Tamasha section plays the approved video", () => {
     await page.goto("/");
     await page.locator("#tamasha-launch").scrollIntoViewIfNeeded();
     const video = weeklyVideo(page);
+    // The poster is a responsive <picture> (PERF-03); the video takes the
+    // file the picture chose, here the desktop one.
     await expect(video).toHaveAttribute(
       "poster",
-      "/assets/tamasha-weekly-desktop.webp",
+      /\/assets\/tamasha-weekly-desktop\.webp$/,
     );
     await page.waitForTimeout(1500);
     expect(requests).toEqual([]);
@@ -140,7 +144,8 @@ test.describe("About page", () => {
     await expect(first).toHaveClass(/opacity-100/);
     await born.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(born).toHaveClass(/opacity-100/);
-    await expect(first).toHaveClass(/opacity-30/);
+    // Dimmed, but still readable (RES-04: 60%, no blur; was 30% with blur).
+    await expect(first).toHaveClass(/opacity-60/);
   });
 
   test("fits a 320px screen without sideways scrolling", async ({ page }) => {

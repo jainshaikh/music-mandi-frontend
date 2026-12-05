@@ -1,5 +1,8 @@
 "use client";
 
+import { useId } from "react";
+import FlowDialog from "@/components/public/FlowDialog";
+
 // Ported from the prototype's inline `preview()` helper inside `builder()` —
 // a 3-step "customer experience" preview (call starts / audio plays / SMS
 // arrives), shared by both the "Preview full ad" (creative section) and
@@ -11,12 +14,13 @@ export default function AdPreviewModal({
   sms: string;
   onClose: () => void;
 }) {
+  const id = useId();
   return (
-    <div
-      className="flow-modal on"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <FlowDialog
+      labelledBy={`${id}-kicker ${id}-title`}
+      describedBy={`${id}-steps`}
+      initialFocus=".modal-x"
+      onClose={onClose}
     >
       <div className="flow-modal-card">
         <button
@@ -27,14 +31,15 @@ export default function AdPreviewModal({
         >
           &times;
         </button>
-        <span className="route-kicker">Seller Ads preview</span>
-        <h3>Customer experience</h3>
+        <span className="route-kicker" id={`${id}-kicker`}>
+          Seller Ads preview
+        </span>
+        <h3 id={`${id}-title`}>Customer experience</h3>
+        {/* One column on phones, three from the site's 620px breakpoint
+            (RES-08): three columns at 320px were under 90px each. */}
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3,1fr)",
-            gap: 10,
-          }}
+          id={`${id}-steps`}
+          className="mm-sm:grid-cols-3 grid grid-cols-1 gap-2.5"
         >
           <div className="seller-review-card">
             <small>01</small>
@@ -53,6 +58,6 @@ export default function AdPreviewModal({
           </div>
         </div>
       </div>
-    </div>
+    </FlowDialog>
   );
 }

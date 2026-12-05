@@ -1,4 +1,8 @@
-.seller-account-modal :global(.flow-modal-card) {
+/* Scoped under `.mm-public` so this outranks the shared
+   `.mm-public .flow-modal-card` default (shared.css) whichever stylesheet
+   loads last — at equal specificity the winner depended on load order
+   (CQ-05). */
+:global(.mm-public) .seller-account-modal :global(.flow-modal-card) {
   width: min(660px, 100%);
   background: #0b101b;
   border-radius: 24px;
@@ -10,25 +14,17 @@
   gap: 12px;
 }
 
-.seller-account-grid .full {
-  grid-column: 1/-1;
-}
-
 .required-star {
-  color: #ff5c8c;
+  color: #ff568b;
 }
 
 .optional {
   font-weight: 400;
-  color: #7f8998;
+  color: #8e98a8;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 619.98px) {
   .seller-account-grid {
     grid-template-columns: 1fr;
-  }
-
-  .seller-account-grid .full {
-    grid-column: auto;
   }
 }

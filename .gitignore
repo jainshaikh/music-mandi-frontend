@@ -51,3 +51,19 @@ bun.lockb
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+#Claude
+.impeccable
+.claude
+
+# ./docs
+# /docs
+
+# docs/: QA screenshots stay local. The markdown docs and the .txt evidence
+# logs are still committed.
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.jpeg
+/docs/**/*.webp
+/docs/**/*.gif
+/docs/**/*.txt

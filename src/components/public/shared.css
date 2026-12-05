@@ -18,52 +18,41 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 12px 18px;
+  padding: 13px 18px;
   border: 1px solid currentColor;
+  border-radius: 9px;
   text-decoration: none;
   text-transform: uppercase;
   font-size: 10px;
-  letter-spacing: 0.07em;
+  font-weight: 800;
+  letter-spacing: 0.055em;
   background: transparent;
+  cursor: pointer;
+  /* The properties a button actually changes, not `all`: the hover lift
+     (transform), the magnetic lean (translate), colours and the focus ring. */
+  transition-property:
+    transform, translate, color, background-color, border-color, box-shadow,
+    opacity;
+  transition-duration: 0.35s;
+  transition-timing-function: var(--mm-ease);
+}
+
+/* The native cursor hides only while CustomCursor's replacement is running
+   and visible (A11Y-10). */
+html.mm-cursor-active .mm-public .btn {
   cursor: none;
-  transition: 0.35s var(--mm-ease);
-}
-
-.mm-public .btn.fill {
-  background: var(--mm-ink);
-  color: var(--mm-paper);
-  border-color: var(--mm-ink);
-}
-
-.mm-public .btn.light {
-  background: var(--mm-paper);
-  color: var(--mm-ink);
-  border-color: var(--mm-paper);
 }
 
 .mm-public .btn:hover {
   transform: translateY(-3px);
 }
 
-.mm-public .eyebrow {
-  font:
-    10px "Courier New",
-    monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.mm-public .btn {
-  border-radius: 9px;
-  padding: 13px 18px;
-  font-weight: 800;
-  letter-spacing: 0.055em;
-}
-
+/* Button Ink label: white on this gradient was 2.6–3.7:1, under the 4.5:1
+   the 10px label needs; Button Ink is 5.2:1 or better across it (A11Y-02). */
 .mm-public .btn.fill {
   background: linear-gradient(90deg, var(--mm-brand1), var(--mm-brand2));
   border-color: transparent;
-  color: #fff;
+  color: #090d18;
   box-shadow: 0 12px 32px rgba(255, 25, 114, 0.18);
 }
 
@@ -75,7 +64,7 @@
 
 .mm-public .page-shell {
   min-height: 100svh;
-  padding-top: 106px;
+  padding-top: var(--mm-page-top);
   background: #080c17;
 }
 
@@ -84,13 +73,23 @@
   margin: auto;
 }
 
+/* Section kickers: the home `.eyebrow` and the inner pages' pink, bold
+   `.route-kicker`. One block each (CQ-06); they wrap rather than overflow. */
+.mm-public .eyebrow,
 .mm-public .route-kicker {
   display: inline-block;
+  max-width: 100%;
+  margin-bottom: 12px;
   font:
-    700 10px "Courier New",
+    10px / 1.4 "Courier New",
     monospace;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.13em;
+  white-space: normal;
+}
+
+.mm-public .route-kicker {
+  font-weight: 700;
   color: #ff568b;
 }
 
@@ -105,18 +104,22 @@
 }
 
 .mm-public .route-hero2 h1 {
-  font-size: clamp(64px, 9.5vw, 154px);
-  line-height: 0.76;
-  letter-spacing: -0.075em;
+  font-size: clamp(54px, 7vw, 110px);
+  line-height: 0.94;
+  letter-spacing: -0.055em;
   margin: 14px 0 28px;
   max-width: 1050px;
+  overflow-wrap: normal;
+  text-wrap: balance;
 }
 
 .mm-public .route-hero2 p {
-  font-size: clamp(18px, 2vw, 30px);
-  line-height: 1.28;
+  font-size: clamp(15px, 1.35vw, 20px);
+  line-height: 1.55;
+  letter-spacing: 0;
+  margin-top: 18px;
   color: #cdd3de;
-  max-width: 650px;
+  max-width: 680px;
 }
 
 .mm-public .route-hero2 .route-actions {
@@ -143,11 +146,11 @@
   max-width: 900px;
   font-size: clamp(18px, 1.65vw, 26px);
   line-height: 1.55;
-  color: #cbd1db;
+  color: #cdd3de;
 }
 
 .mm-public .brand-gradient {
-  background: linear-gradient(90deg, #ff1972, #ff843d);
+  background: linear-gradient(90deg, var(--mm-brand1), var(--mm-brand2));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -187,7 +190,7 @@
   width: 100%;
   background: #090e18;
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--mm-field-border);
   border-radius: 10px;
   padding: 14px 15px;
   outline: none;
@@ -223,81 +226,32 @@
 .mm-public .field.invalid > input,
 .mm-public .field.invalid > textarea,
 .mm-public .field.invalid > select {
-  border-color: #ff4f73;
+  border-color: #ff708f;
 }
 
-@media (max-width: 1000px) {
+/* Breakpoints follow the site's own system (CQ-04): 620 / 950 / 1180px,
+   written as max-width just below each so they switch at the same width as
+   Tailwind's max-mm-* variants and the JS media queries. */
+@media (max-width: 949.98px) {
   .mm-public .route-hero2 {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 650px) {
-  .mm-public .page-shell {
-    padding-top: 92px;
-  }
-}
-
-@media (max-width: 650px) {
+@media (max-width: 619.98px) {
   .mm-public .route-hero2 {
     padding-top: 6vh;
     min-height: auto;
   }
-}
 
-@media (max-width: 650px) {
   .mm-public .route-hero2 h1 {
-    font-size: 16vw;
+    font-size: 13vw;
+    line-height: 0.98;
   }
-}
 
-@media (max-width: 650px) {
   .mm-public .field.full {
     grid-column: auto;
   }
-}
-
-.mm-public .eyebrow,
-.mm-public .route-kicker {
-  font-size: 10px !important;
-  line-height: 1.4 !important;
-  letter-spacing: 0.12em !important;
-  white-space: normal !important;
-  max-width: 100%;
-  margin-bottom: 12px;
-}
-
-.mm-public .route-hero2 h1 {
-  line-height: 0.94 !important;
-  letter-spacing: -0.055em !important;
-  overflow-wrap: normal !important;
-  text-wrap: balance;
-}
-
-.mm-public .route-hero2 h1 {
-  font-size: clamp(54px, 7vw, 110px) !important;
-}
-
-.mm-public .route-hero2 p {
-  font-size: clamp(15px, 1.35vw, 20px) !important;
-  line-height: 1.55 !important;
-  letter-spacing: 0 !important;
-  margin-top: 18px !important;
-  max-width: 680px;
-}
-
-@media (max-width: 700px) {
-  .mm-public .route-hero2 h1 {
-    font-size: 13vw !important;
-    line-height: 0.98 !important;
-  }
-}
-
-.mm-public .route-kicker,
-.mm-public .eyebrow {
-  line-height: 1.35;
-  display: inline-block;
-  max-width: 100%;
 }
 
 .mm-public .flow-modal {
@@ -311,8 +265,29 @@
   padding: 20px;
 }
 
-.mm-public .flow-modal.on {
+.mm-public .flow-modal.on,
+.mm-public dialog.flow-modal[open] {
   display: grid;
+}
+
+/* FlowDialog renders the overlay as a native modal <dialog> (A11Y-11). These
+   undo the browser's dialog box (border, padding, margin, max sizes, colours)
+   so it is the same full-screen overlay as the old <div>; its own background
+   and blur stay the dimming, so the ::backdrop is left clear. `contain` stops
+   a wheel or swipe over it from scrolling the page behind. */
+.mm-public dialog.flow-modal {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overscroll-behavior: contain;
+}
+
+.mm-public dialog.flow-modal::backdrop {
+  background: transparent;
 }
 
 .mm-public .flow-modal-card {
@@ -323,6 +298,14 @@
   border-radius: 22px;
   padding: 34px;
   position: relative;
+}
+
+/* Centred while it fits; taller than a short screen (a phone in landscape,
+   or with the keyboard open), the auto margins fall to zero so the card
+   starts at the top and the dialog scrolls, instead of centring and cutting
+   off its top (RES-08). */
+.mm-public dialog.flow-modal > .flow-modal-card {
+  margin: auto;
 }
 
 .mm-public .flow-modal-card h3 {
@@ -356,7 +339,7 @@
 .mm-public .seller-field > select,
 .mm-public .seller-field > textarea {
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid var(--mm-field-border);
   background: #090d16;
   color: #fff;
   border-radius: 11px;
@@ -374,13 +357,81 @@
 .mm-public .seller-field > input:focus,
 .mm-public .seller-field > select:focus,
 .mm-public .seller-field > textarea:focus {
-  border-color: #ff4f84;
+  border-color: #ff4b83;
   box-shadow: 0 0 0 3px rgba(255, 25, 114, 0.08);
 }
 
 .mm-public .seller-review-card {
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: #0b101b;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 12px;
+}
+
+/* Keyboard focus (A11Y-01). Two-tone so it stays at least 3:1 on every
+   surface the site puts controls on — navy, the brand gradient, photos and
+   video: a white ring reads on anything darker than mid-grey, and the
+   Midnight Ink band around it reads on anything lighter. Pink + Ink was
+   measured short of 3:1 over the hero photos. `:where()` keeps this at
+   (0,1,0) so components with their own focus style (field borders) win.
+   :focus-visible only, so a mouse click never shows it. */
+:where(.mm-public)
+  :where(
+    a[href],
+    button,
+    summary,
+    [tabindex]:not([tabindex="-1"]),
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    input[type="file"]
+  ):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--mm-ink);
+}
+
+/* `.btn.fill` sets its own glow box-shadow at (0,3,0); later in this file at
+   the same specificity, the ink band wins while the button has focus. */
+.mm-public .btn:focus-visible {
+  box-shadow: 0 0 0 6px var(--mm-ink);
+}
+
+/* The announcement × sits 4px below the top of the page, so its ring is
+   drawn tighter (same colours) to stay fully on screen. */
+.mm-public #closeAnn:focus-visible {
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--mm-ink);
+}
+
+/* Headings that take focus from script (tabIndex={-1}): a form's
+   confirmation, or the new step of the campaign builder (A11Y-15). They are
+   not controls and are never in the Tab order, so they draw no ring; the
+   scroll margin keeps them clear of the fixed announcement bar and nav
+   (106px tall) when focusing scrolls them into view. */
+.mm-public :is(h1, h2, h3)[tabindex="-1"] {
+  scroll-margin-top: 120px;
+}
+
+.mm-public :is(h1, h2, h3)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* "Skip to content" (A11Y-25): the first Tab stop on every route, in the
+   light button style. It waits just above the window and slides in on focus.
+   Its target, <main>, takes focus without a ring: it isn't a control. */
+.mm-public .skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  transform: translateY(-160%);
+}
+
+.mm-public .skip-link:focus {
+  transform: none;
+}
+
+.mm-public main:focus {
+  outline: none;
 }

@@ -7,9 +7,11 @@ export default function FinalCtaSection() {
     <section
       id="final"
       data-pause-offscreen
-      className="from-mm-brand-1 via-mm-brand-2 to-mm-brand-3 sm:p-mm-gutter relative flex min-h-130 items-center justify-center bg-linear-to-br px-4.5 py-17.5 text-center text-white sm:min-h-150"
+      // The nav tints itself while this bright band is under it (VIS-05).
+      data-nav-bright
+      className="from-mm-brand-1 via-mm-brand-2 to-mm-brand-3 sm:p-mm-gutter text-mm-button-ink relative flex min-h-130 items-center justify-center bg-linear-to-br px-4.5 py-17.5 text-center sm:min-h-150"
     >
-      <div className="animate-mm-disc-spin w-mm-final-disc h-mm-final-disc absolute top-[10%] left-[6%] hidden overflow-hidden rounded-full sm:block">
+      <div className="animate-mm-disc-spin w-mm-final-disc h-mm-final-disc absolute top-[4%] left-[4%] hidden overflow-hidden rounded-full sm:block">
         <Image
           src="/images/music-mandi-logo.png"
           alt=""
@@ -39,16 +41,21 @@ export default function FinalCtaSection() {
         >
           <Link
             href="/artists/submit"
-            className="btn fill bg-white! bg-none! text-neutral-950! shadow-none!"
+            className="btn fill bg-white! bg-none! text-neutral-950! not-focus-visible:shadow-none!"
           >
             Get Started
           </Link>
-          <Link href="/contact" className="btn border-white/55!">
+          {/* Its border is the label colour (Button Ink): white at 55% was
+              too faint to mark the button on the gradient (A11Y-03). */}
+          <Link href="/contact" className="btn">
             Talk to Our Team
           </Link>
         </Reveal>
       </div>
-      <div className="animate-mm-star-spin absolute right-[6%] bottom-[7%] hidden text-9xl opacity-28 sm:block">
+      <div
+        aria-hidden="true"
+        className="animate-mm-star-spin absolute right-[6%] bottom-[7%] hidden text-9xl text-white opacity-28 sm:block"
+      >
         &#10035;
       </div>
     </section>

@@ -12,6 +12,9 @@ export default function PauseOffscreenAnimations() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Hydration has happened: the public layout's inline script keeps scroll
+    // reveals' hidden state from here on (PERF-01).
+    (window as Window & { __mmHydrated?: boolean }).__mmHydrated = true;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         entry.target.toggleAttribute("data-offscreen", !entry.isIntersecting);

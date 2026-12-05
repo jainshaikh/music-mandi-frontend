@@ -12,7 +12,7 @@
   margin-top: 26px;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 619.98px) {
   .form-grid {
     grid-template-columns: 1fr;
   }

@@ -5,15 +5,19 @@ export default function TamashaLaunchSection() {
   return (
     <section
       id="tamasha-launch"
-      className="sm:px-mm-gutter bg-amber-300 px-6 py-16 text-neutral-950 md:py-24"
+      // The nav tints itself while this bright band is under it (VIS-05).
+      data-nav-bright
+      className="px-mm-gutter bg-amber-300 py-16 text-neutral-950 md:py-24"
     >
       <div className="max-w-5xl">
         <div className="eyebrow">Music Mandi × Jazz</div>
         <Image
-          src="/images/tamasha-music-logo.png"
+          src="/silderlogo/TamashaMusic.png"
           alt="Tamasha Music"
-          width={197}
-          height={75}
+          // The partner-belt file (identical bytes; one copy per visit,
+          // PERF-09), at its drawn 72px height (PERF-04).
+          width={189}
+          height={72}
           className="mt-2.5 mb-3.5 h-18 w-auto max-w-70 object-contain"
         />
         <h2 className="my-5 max-w-5xl text-5xl leading-none font-bold tracking-tighter text-balance break-normal sm:text-6xl md:text-7xl">
@@ -28,7 +32,9 @@ export default function TamashaLaunchSection() {
           src="/assets/tamasha-weekly-desktop.mp4"
           mobileSrc="/assets/tamasha-weekly-640.mp4"
           poster="/assets/tamasha-weekly-desktop.webp"
+          mobilePoster="/assets/tamasha-weekly-640.webp"
           className="absolute inset-0 h-full w-full object-cover"
+          label="Tamasha Music video"
         />
       </div>
     </section>

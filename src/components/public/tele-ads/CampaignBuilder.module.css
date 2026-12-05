@@ -1,6 +1,9 @@
+/* Full-bleed, so its glow runs up behind the nav; content starts from the
+   shared inner-page offset (RES-03) plus a little air, and lines up with the
+   nav and footer on the site gutter (RES-06). */
 .seller-builder {
   min-height: 100vh;
-  padding: 100px clamp(18px, 3vw, 42px) 60px;
+  padding: calc(var(--mm-page-top) + 16px) var(--mm-pad) 60px;
   background:
     radial-gradient(
       circle at 15% 5%,
@@ -39,7 +42,7 @@
 
 .seller-builder-head p {
   margin: 0;
-  color: #aeb4c0;
+  color: #aeb6c4;
 }
 
 .seller-grid {
@@ -76,7 +79,9 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff1972, #ff8a3d);
+  background: linear-gradient(135deg, var(--mm-brand1), var(--mm-brand2));
+  /* Button Ink on the gradient (white was 2.9:1). */
+  color: #090d18;
   display: grid;
   place-items: center;
   font-weight: 900;
@@ -90,7 +95,7 @@
 
 .seller-section p {
   margin: 0;
-  color: #929bab;
+  color: #8e98a8;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -138,17 +143,18 @@
 
 .seller-stepper-dot.active .seller-stepper-num,
 .seller-stepper-dot.done .seller-stepper-num {
-  background: linear-gradient(135deg, #ff1972, #ff8a3d);
+  background: linear-gradient(135deg, var(--mm-brand1), var(--mm-brand2));
+  color: #090d18;
 }
 
 .seller-stepper-label {
   font-size: 12px;
   font-weight: 700;
-  color: #cfd5df;
+  color: #cdd3de;
   white-space: nowrap;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 619.98px) {
   .seller-stepper-label {
     display: none;
   }
@@ -192,7 +198,7 @@
     rgba(255, 25, 114, 0.2),
     rgba(255, 138, 61, 0.14)
   );
-  border-color: #ff4f84;
+  border-color: #ff4b83;
   color: #fff;
 }
 
@@ -203,9 +209,13 @@
   font-weight: 800;
 }
 
+/* A 24px-tall touch target around the same native track and thumb (RES-09);
+   the negative margins keep the layout where it was. */
 .seller-range {
   width: 100%;
-  accent-color: #ff4f84;
+  height: 24px;
+  margin-block: -4px;
+  accent-color: #ff4b83;
 }
 
 .seller-range-dual {
@@ -228,7 +238,7 @@
   position: absolute;
   height: 4px;
   border-radius: 2px;
-  background: #ff4f84;
+  background: #ff4b83;
 }
 
 .seller-range-dual input[type="range"] {
@@ -253,31 +263,63 @@
   height: 4px;
 }
 
+/* Each thumb is a 24px touch target drawn as the same 16px thumb (RES-09):
+   the outer 4px is a transparent border, the white ring an inset shadow. */
 .seller-range-dual input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   pointer-events: auto;
-  width: 16px;
-  height: 16px;
-  margin-top: -6px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
   border-radius: 50%;
-  background: #ff4f84;
-  border: 2px solid #fff;
+  border: 4px solid transparent;
+  background: #ff4b83 padding-box;
+  box-shadow: inset 0 0 0 2px #fff;
   cursor: pointer;
 }
 
 .seller-range-dual input[type="range"]::-moz-range-thumb {
   pointer-events: auto;
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: #ff4f84;
-  border: 2px solid #fff;
+  border: 4px solid transparent;
+  background: #ff4b83 padding-box;
+  box-shadow: inset 0 0 0 2px #fff;
   cursor: pointer;
 }
 
+/* Keyboard focus on the age range (A11Y-21). Both inputs share one track, so
+   a ring around the whole slider wouldn't say which end has focus: the ring
+   goes on the focused thumb instead, in the site's focus-ring tones (DEC-050:
+   Midnight Ink, a white line, Midnight Ink). The thumb's transparent edge
+   turns Midnight Ink, and the white line and outer ink sit outside it. */
+.seller-range-dual input[type="range"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.seller-range-dual input[type="range"]:focus-visible::-webkit-slider-thumb {
+  border-color: var(--mm-ink);
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 0 0 2px #fff,
+    0 0 0 4px var(--mm-ink);
+}
+
+.seller-range-dual input[type="range"]:focus-visible::-moz-range-thumb {
+  border-color: var(--mm-ink);
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 0 0 2px #fff,
+    0 0 0 4px var(--mm-ink);
+}
+
 .seller-upload {
-  border: 1px dashed rgba(255, 79, 132, 0.55);
-  border-radius: 16px;
+  border: 1px dashed rgba(255, 75, 131, 0.55);
+  border-radius: 18px;
   padding: 24px;
   text-align: center;
   background: rgba(255, 25, 114, 0.025);
@@ -294,8 +336,8 @@
 
 .seller-upload .wave i {
   width: 3px;
-  background: #ff5b8d;
-  border-radius: 8px;
+  background: #ff5d90;
+  border-radius: 999px;
 }
 
 .seller-upload audio {
@@ -312,8 +354,8 @@
 
 .seller-phone {
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 25px;
-  background: #080c14;
+  border-radius: 24px;
+  background: #080c17;
   min-height: 260px;
   padding: 16px;
 }
@@ -322,7 +364,7 @@
   margin-top: 40px;
   background: #171e2c;
   padding: 14px;
-  border-radius: 17px 17px 17px 5px;
+  border-radius: 18px 18px 18px 5px;
   font-size: 13px;
   line-height: 1.45;
 }
@@ -339,7 +381,7 @@
   align-items: flex-start;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: 14px;
   margin-top: 13px;
 }
 
@@ -359,7 +401,7 @@
 .seller-estimate .live {
   float: right;
   background: rgba(255, 25, 114, 0.13);
-  color: #ff7ca6;
+  color: #ff568b;
   padding: 5px 8px;
   border-radius: 999px;
   font-size: 10px;
@@ -375,7 +417,7 @@
 
 .seller-metric span {
   font-size: 11px;
-  color: #8e98a9;
+  color: #8e98a8;
 }
 
 .seller-metric b {
@@ -387,12 +429,15 @@
 .seller-strength {
   margin-top: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 13px;
-  background: #0a0f19;
+  background: #090e18;
 }
 
-@media (max-width: 900px) {
+/* Breakpoints follow the site's system (CQ-04): the summary sidebar drops
+   below the form with the nav's switch at 950px; field rows collapse with
+   every other form at 620px. */
+@media (max-width: 949.98px) {
   .seller-grid {
     grid-template-columns: 1fr;
   }
@@ -400,16 +445,18 @@
   .seller-aside {
     position: static;
   }
+}
 
+@media (max-width: 619.98px) {
   .seller-row,
   .seller-preview-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 619.98px) {
   .seller-builder {
-    padding: 84px 14px 35px;
+    padding-bottom: 35px;
   }
 
   .seller-builder-head {
@@ -421,4 +468,11 @@
   .seller-metrics {
     grid-template-columns: 1fr;
   }
+}
+
+/* The stepper is an <ol> (A11Y-27): each <li> takes the flex share the
+   button used to have, and the button fills it, so nothing moves. */
+.seller-stepper-item {
+  display: flex;
+  flex: 1;
 }

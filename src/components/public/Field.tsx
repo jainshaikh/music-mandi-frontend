@@ -29,6 +29,8 @@ export default function Field({
   value,
   onChange,
 }: FieldProps) {
+  // The helper is always part of the input's description; validateForm adds
+  // the error message to it only while the field is invalid (A11Y-13).
   return (
     <div className={cn("field", full && "full")}>
       <label htmlFor={name}>
@@ -42,11 +44,18 @@ export default function Field({
         required={required}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        aria-describedby={helper ? `${name}-helper` : undefined}
         value={value}
         onChange={onChange}
       />
-      {helper ? <span className="helper">{helper}</span> : null}
-      <span className="error">{error}</span>
+      {helper ? (
+        <span className="helper" id={`${name}-helper`}>
+          {helper}
+        </span>
+      ) : null}
+      <span className="error" id={`${name}-error`}>
+        {error}
+      </span>
     </div>
   );
 }

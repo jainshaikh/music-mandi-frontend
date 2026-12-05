@@ -10,8 +10,10 @@ const TITLE = "Let's make the next move happen.";
 const DESCRIPTION =
   "Whether you are releasing music, building a TELE Ads campaign, exploring a partnership, or contacting Music Mandi for press, start here and we will route you to the right team.";
 
+// The tab says which page this is ("Contact · Music Mandi"); the share
+// title and the page heading keep their wording (A11Y-25).
 export const metadata: Metadata = {
-  title: TITLE,
+  title: "Contact",
   description: DESCRIPTION,
   openGraph: {
     title: TITLE,

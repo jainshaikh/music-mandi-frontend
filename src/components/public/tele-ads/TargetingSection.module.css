@@ -8,329 +8,21 @@
 .targeting-new {
   padding: 8vh var(--mm-pad);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.targeting-copy h2 {
-  font-size: clamp(48px, 6vw, 88px);
-  line-height: 0.9;
-  margin: 10px 0;
-}
-
-.targeting-copy p {
-  color: #b9c1cc;
-  line-height: 1.55;
-  max-width: 720px;
-}
-
-.targeting-new {
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
   gap: 6vw;
   align-items: center;
 }
 
-.target-chipset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 25px;
-}
-
-.target-chipset button {
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 999px;
-  background: #101622;
-  color: #fff;
-  padding: 9px 13px;
-}
-
-.target-chipset button.on {
-  background: linear-gradient(90deg, var(--mm-brand1), var(--mm-brand2));
-  border-color: transparent;
-}
-
-@media (max-width: 950px) {
+@media (max-width: 949.98px) {
   .targeting-new {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .targeting-new {
     overflow: hidden;
-  }
-}
-
-.audience-lab {
-  min-height: 520px;
-  position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 28px;
-  background:
-    radial-gradient(
-      circle at 50% 52%,
-      rgba(255, 25, 114, 0.16),
-      transparent 38%
-    ),
-    #0d1320;
-  overflow: hidden;
-  padding: 34px;
-}
-
-.audience-lab:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: radial-gradient(circle, black, transparent 78%);
-}
-
-.audience-center {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 190px;
-  height: 300px;
-  border-radius: 42px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, #1a2030, #090d17);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.38);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  z-index: 3;
-}
-
-.audience-center:before {
-  content: "";
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ff1972, #ff8a3d);
-  box-shadow: 0 0 0 16px rgba(255, 25, 114, 0.08);
-  margin-bottom: 26px;
-}
-
-.audience-center span {
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  color: #aeb5c1;
-}
-
-.audience-center b {
-  font-size: 31px;
-  margin-top: 7px;
-}
-
-.audience-card {
-  position: absolute;
-  width: 190px;
-  padding: 17px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  background: rgba(15, 21, 34, 0.97);
-  z-index: 4;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
-}
-
-.audience-card small {
-  display: block;
-  color: #ff719e;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 8px;
-}
-
-.audience-card strong {
-  display: block;
-  font-size: 18px;
-  margin: 6px 0;
-}
-
-.audience-card span {
-  font-size: 11px;
-  color: #9da6b5;
-  line-height: 1.35;
-}
-
-.audience-card:after {
-  content: "";
-  position: absolute;
-  width: 62px;
-  height: 1px;
-  background: linear-gradient(90deg, #ff1972, transparent);
-  top: 50%;
-}
-
-.ac-region {
-  left: 6%;
-  top: 12%;
-}
-
-.ac-age {
-  right: 6%;
-  top: 15%;
-}
-
-.ac-device {
-  left: 4%;
-  bottom: 12%;
-}
-
-.ac-behaviour {
-  right: 5%;
-  bottom: 10%;
-}
-
-.ac-region:after,
-.ac-device:after {
-  right: -63px;
-}
-
-.ac-age:after,
-.ac-behaviour:after {
-  left: -63px;
-  transform: rotate(180deg);
-}
-
-.signal-dot {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff6a95;
-  box-shadow: 0 0 18px #ff6a95;
-  animation: signalFloat 2.8s ease-in-out infinite;
-  z-index: 2;
-}
-
-.sd1 {
-  left: 36%;
-  top: 27%;
-}
-
-.sd2 {
-  right: 35%;
-  top: 31%;
-  animation-delay: 0.5s;
-}
-
-.sd3 {
-  left: 33%;
-  bottom: 25%;
-  animation-delay: 1s;
-}
-
-.sd4 {
-  right: 33%;
-  bottom: 29%;
-  animation-delay: 1.4s;
-}
-
-@media (max-width: 950px) {
-  .audience-lab {
-    min-height: 620px;
-  }
-}
-
-@media (max-width: 950px) {
-  .audience-center {
-    width: 170px;
-    height: 265px;
-  }
-}
-
-@media (max-width: 950px) {
-  .audience-card {
-    width: 165px;
-  }
-}
-
-@media (max-width: 950px) {
-  .ac-region,
-  .ac-device {
-    left: 3%;
-  }
-}
-
-@media (max-width: 950px) {
-  .ac-age,
-  .ac-behaviour {
-    right: 3%;
-  }
-}
-
-@media (max-width: 620px) {
-  .audience-lab {
-    min-height: 690px;
-    padding: 18px;
-  }
-}
-
-@media (max-width: 620px) {
-  .audience-center {
-    top: 50%;
-    width: 150px;
-    height: 235px;
-  }
-}
-
-@media (max-width: 620px) {
-  .audience-card {
-    width: 150px;
-    padding: 13px;
-  }
-}
-
-@media (max-width: 620px) {
-  .audience-card strong {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 620px) {
-  .audience-card span {
-    font-size: 9px;
-  }
-}
-
-@media (max-width: 620px) {
-  .ac-region {
-    left: 8px;
-    top: 24px;
-  }
-}
-
-@media (max-width: 620px) {
-  .ac-age {
-    right: 8px;
-    top: 88px;
-  }
-}
-
-@media (max-width: 620px) {
-  .ac-device {
-    left: 8px;
-    bottom: 76px;
-  }
-}
-
-@media (max-width: 620px) {
-  .ac-behaviour {
-    right: 8px;
-    bottom: 20px;
-  }
-}
-
-@media (max-width: 620px) {
-  .audience-card:after {
-    display: none;
   }
 }
 
@@ -354,7 +46,7 @@
   color: #c6cdd8;
   line-height: 1.55;
   font-size: 18px;
-  max-width: 650px;
+  max-width: 68ch;
 }
 
 .target-chipset {
@@ -365,16 +57,21 @@
 }
 
 .target-chipset button {
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
-  background: #101622;
+  background: #101522;
   color: #fff;
   padding: 9px 13px;
-  transition: 0.25s ease;
+  /* What a chip changes when it's switched on, not `all`. */
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: 0.25s;
+  transition-timing-function: var(--mm-ease);
 }
 
 .target-chipset button.on {
   background: linear-gradient(90deg, var(--mm-brand1), var(--mm-brand2));
+  /* Button Ink on the gradient (white was 2.85:1). */
+  color: #090d18;
   border-color: transparent;
   box-shadow: 0 8px 28px rgba(255, 25, 114, 0.14);
 }
@@ -388,14 +85,14 @@
   min-height: 520px;
   position: relative;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 28px;
+  border-radius: 24px;
   background:
     radial-gradient(
       circle at 50% 52%,
       rgba(255, 25, 114, 0.16),
       transparent 38%
     ),
-    #0d1320;
+    #0d1420;
   overflow: hidden;
   padding: 34px;
 }
@@ -420,7 +117,7 @@
   height: 300px;
   border-radius: 42px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, #1a2030, #090d17);
+  background: linear-gradient(180deg, #1a2030, #090d16);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.38);
   display: flex;
   flex-direction: column;
@@ -435,7 +132,7 @@
   width: 74px;
   height: 74px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff1972, #ff8a3d);
+  background: linear-gradient(135deg, var(--mm-brand1), var(--mm-brand2));
   box-shadow: 0 0 0 16px rgba(255, 25, 114, 0.08);
   margin-bottom: 26px;
 }
@@ -443,7 +140,7 @@
 .audience-center span {
   font-size: 9px;
   letter-spacing: 0.15em;
-  color: #aeb5c1;
+  color: #aeb6c4;
 }
 
 .audience-center b {
@@ -456,7 +153,7 @@
   width: 190px;
   padding: 17px 18px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
+  border-radius: 18px;
   background: rgba(15, 21, 34, 0.97);
   z-index: 4;
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
@@ -464,7 +161,7 @@
 
 .audience-card small {
   display: block;
-  color: #ff719e;
+  color: #ff568b;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 8px;
@@ -527,8 +224,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ff6a95;
-  box-shadow: 0 0 18px #ff6a95;
+  background: #ff5d90;
+  box-shadow: 0 0 18px #ff5d90;
   animation: signalFloat 2.8s ease-in-out infinite;
   z-index: 2;
 }
@@ -556,10 +253,6 @@
   animation-delay: 1.4s;
 }
 
-.targeting-copy p {
-  max-width: 68ch;
-}
-
 @media (max-width: 1100px) {
   .targeting-new.restored-targeting {
     grid-template-columns: 1fr;
@@ -572,20 +265,53 @@
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 949.98px) {
+  .audience-lab {
+    min-height: 620px;
+  }
+}
+
+@media (max-width: 949.98px) {
+  .audience-center {
+    width: 170px;
+    height: 265px;
+  }
+}
+
+@media (max-width: 949.98px) {
+  .audience-card {
+    width: 165px;
+  }
+}
+
+@media (max-width: 949.98px) {
+  .ac-region,
+  .ac-device {
+    left: 3%;
+  }
+}
+
+@media (max-width: 949.98px) {
+  .ac-age,
+  .ac-behaviour {
+    right: 3%;
+  }
+}
+
+@media (max-width: 619.98px) {
   .targeting-new.restored-targeting {
     padding: 7vh var(--mm-pad);
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .audience-lab {
     min-height: 690px;
     padding: 18px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .audience-center {
     top: 50%;
     width: 150px;
@@ -593,60 +319,65 @@
   }
 }
 
-@media (max-width: 620px) {
+/* Small phones: the staggered pairs stay side by side, narrowing only when
+   two 150px cards no longer fit (under about 360px), so they never overlap
+   each other. */
+@media (max-width: 619.98px) {
   .audience-card {
-    width: 150px;
+    width: min(150px, calc(50% - 12px));
     padding: 13px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .audience-card strong {
     font-size: 14px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .audience-card span {
     font-size: 9px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .ac-region {
     left: 8px;
     top: 24px;
   }
 }
 
-@media (max-width: 620px) {
+/* 10px higher than before, so its corner no longer sits on the centre
+   panel; the stagger against Region (24px) is kept. */
+@media (max-width: 619.98px) {
   .ac-age {
     right: 8px;
-    top: 88px;
+    top: 78px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .ac-device {
     left: 8px;
     bottom: 76px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .ac-behaviour {
     right: 8px;
     bottom: 20px;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .audience-card:after {
     display: none;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .targeting-copy h2 {
     font-size: 13.5vw;
   }

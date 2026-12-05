@@ -18,7 +18,7 @@ const FAQ_ITEMS = [
 
 export default function FaqSection() {
   return (
-    <section className="faq-redesign bg-mm-ink text-mm-paper sm:px-mm-gutter md:grid-cols-mm-faq grid grid-cols-1 gap-10 px-6 py-16 md:gap-20">
+    <section className="faq-redesign bg-mm-ink text-mm-paper px-mm-gutter mm-md:grid-cols-mm-faq mm-md:gap-20 grid grid-cols-1 gap-10 py-16">
       <div>
         <div className="eyebrow">FAQ</div>
         <h2 className="mt-3 mb-4.5 text-5xl leading-none font-bold tracking-tighter text-balance break-normal sm:text-6xl md:text-7xl">

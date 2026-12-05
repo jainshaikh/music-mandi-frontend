@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "@/lib/motionPreference";
+import { gsap, MM_EASE, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import Reveal from "../Reveal";
 
 const SYSTEMS = [
@@ -52,86 +54,126 @@ const SYSTEMS = [
   },
 ];
 
+// How the track travels between two cards as the section scrolls: it lingers
+// with each card centred and glides through the middle of each step, so the
+// highlighted card is centred whenever the scrolling stops (QA BUG-07) while
+// the pan still follows the scroll continuously, as the original did.
+const DWELL = gsap.parseEase("power2.inOut");
+
 export default function SystemsCarousel() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const reducedMotion = useReducedMotion();
 
-  useEffect(() => {
-    const section = sectionRef.current;
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    if (!section || !viewport || !track) return;
+  // Scroll-driven horizontal pan (GSAP ScrollTrigger). The section reserves a
+  // tall run and its inner viewport is CSS-sticky, so nothing is pinned and
+  // Lenis is never fighting a pin spacer. Layout is measured only when
+  // ScrollTrigger refreshes (resize, fonts, page height changes), never per
+  // scroll frame, and the track is written only when its position changes.
+  // React re-renders only when the highlighted card changes (9 times per
+  // pass). With reduced motion the track steps from card to card instead.
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      if (!section || !viewport || !track) return;
 
-    const cardCount = track.children.length;
-    let ticking = false;
-    let start = 0;
-    let distance = 1;
-    let maxX = 0;
-    let step = 0;
-    let centerOffset = 0;
+      const cardCount = track.children.length;
+      let maxX = 0;
+      let step = 0;
+      let centerOffset = 0;
+      let lastX = Number.NaN;
+      const setX = gsap.quickSetter(track, "x", "px");
 
-    // Layout reads happen only when something resizes, not on every scroll
-    // frame, and the scroll listener is attached only while the section is
-    // on screen — it used to force a layout pass on every scroll anywhere on
-    // the page (QA BUG-03).
-    const measure = () => {
-      start = section.offsetTop;
-      distance = Math.max(1, section.offsetHeight - window.innerHeight);
-      maxX = Math.max(0, track.scrollWidth - viewport.clientWidth);
-      const first = track.children[0] as HTMLElement;
-      const second = track.children[1] as HTMLElement | undefined;
-      step = second ? second.offsetLeft - first.offsetLeft : 0;
-      centerOffset = (viewport.clientWidth - first.offsetWidth) / 2;
-    };
+      const measure = () => {
+        maxX = Math.max(0, track.scrollWidth - viewport.clientWidth);
+        const first = track.children[0] as HTMLElement;
+        const second = track.children[1] as HTMLElement | undefined;
+        step = second ? second.offsetLeft - first.offsetLeft : 0;
+        centerOffset = (viewport.clientWidth - first.offsetWidth) / 2;
+      };
 
-    const update = () => {
-      const progress = Math.max(
-        0,
-        Math.min(1, (window.scrollY - start) / distance),
-      );
-      const active = Math.round(progress * (cardCount - 1));
-      // Snaps to the active card (centred where possible) instead of panning
-      // continuously, which could leave the highlighted card half off-screen
-      // (QA BUG-07); the track's CSS transition smooths each step.
-      const x = Math.max(0, Math.min(maxX, active * step - centerOffset));
-      track.style.transform = `translate3d(${-x}px, 0, 0)`;
-      setActiveIndex((prev) => (prev === active ? prev : active));
-    };
+      const render = (progress: number) => {
+        const t = progress * (cardCount - 1);
+        const whole = Math.floor(t);
+        const position = reducedMotion
+          ? Math.round(t)
+          : Math.min(cardCount - 1, whole + DWELL(t - whole));
+        const x = gsap.utils.clamp(0, maxX, position * step - centerOffset);
+        if (x !== lastX) {
+          lastX = x;
+          setX(-x);
+        }
+        const active = Math.round(t);
+        setActiveIndex((prev) => (prev === active ? prev : active));
+      };
 
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        update();
-        ticking = false;
+      const pan = ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        onRefresh: (self) => {
+          measure();
+          lastX = Number.NaN;
+          render(self.progress);
+        },
+        onUpdate: (self) => render(self.progress),
       });
-    };
-
-    const resizeObserver = new ResizeObserver(() => {
       measure();
-      update();
-    });
-    resizeObserver.observe(document.documentElement);
-    resizeObserver.observe(viewport);
+      render(pan.progress);
 
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        window.addEventListener("scroll", onScroll, { passive: true });
-      } else {
-        window.removeEventListener("scroll", onScroll);
+      // The track's own compositor layer only while the section is on
+      // screen, not for the whole visit (ANI-07).
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top bottom",
+        end: "bottom top",
+        onToggle: (self) => {
+          track.style.willChange = self.isActive ? "transform" : "";
+        },
+      });
+
+      // The row of cards slides in once as the section arrives.
+      if (!reducedMotion) {
+        gsap.from(viewport, {
+          x: 90,
+          opacity: 0,
+          duration: 1.1,
+          ease: MM_EASE,
+          scrollTrigger: { trigger: section, start: "top 75%", once: true },
+        });
       }
-      update();
-    });
-    visibilityObserver.observe(section);
 
-    return () => {
-      resizeObserver.disconnect();
-      visibilityObserver.disconnect();
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
+      return () => {
+        track.style.willChange = "";
+      };
+    },
+    { scope: sectionRef, dependencies: [reducedMotion], revertOnUpdate: true },
+  );
+
+  // The newly highlighted card's copy lifts into place as its colours change
+  // (the colours and scale stay CSS transitions).
+  useGSAP(
+    () => {
+      if (reducedMotion) return;
+      const card = trackRef.current?.children[activeIndex];
+      if (!card) return;
+      gsap.from(card.querySelectorAll("[data-system-copy]"), {
+        y: 18,
+        duration: 0.7,
+        ease: MM_EASE,
+        stagger: 0.06,
+      });
+    },
+    {
+      scope: sectionRef,
+      dependencies: [activeIndex, reducedMotion],
+      revertOnUpdate: true,
+    },
+  );
 
   return (
     <section ref={sectionRef} className="bg-mm-navy relative z-10 h-[360vh]">
@@ -156,10 +198,9 @@ export default function SystemsCarousel() {
           className="w-full overflow-hidden mask-[linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]"
           ref={viewportRef}
         >
-          <div
-            className="flex w-max gap-4 pb-2 transition-transform duration-500 ease-out will-change-transform"
-            ref={trackRef}
-          >
+          {/* Positioned by ScrollTrigger every frame it moves, so no CSS
+              transform transition (it would lag behind the scroll). */}
+          <div className="flex w-max gap-4 pb-2" ref={trackRef}>
             {SYSTEMS.map((s, i) => (
               <article
                 key={s.n}
@@ -173,11 +214,37 @@ export default function SystemsCarousel() {
                     "from-mm-brand-1 to-mm-brand-2 scale-100 bg-linear-to-br opacity-100",
                 )}
               >
-                <span className="serif text-3xl text-white/80">{s.n}</span>
-                <h3 className="mt-10 mb-3.5 text-2xl leading-none tracking-tighter text-white uppercase sm:mt-16 sm:text-4xl lg:text-5xl">
+                {/* Text on the active card's brand gradient is Button Ink;
+                    the dimmed cards' copy is white so it still reads at
+                    4.5:1 through their 50% opacity (A11Y-24). */}
+                <span
+                  className={cn(
+                    "serif text-3xl transition-colors duration-500 ease-out",
+                    i === activeIndex
+                      ? "text-mm-button-ink/80"
+                      : "text-white/80",
+                  )}
+                >
+                  {s.n}
+                </span>
+                <h3
+                  data-system-copy
+                  className={cn(
+                    "mt-10 mb-3.5 text-2xl leading-none tracking-tighter uppercase transition-colors duration-500 ease-out sm:mt-16 sm:text-4xl lg:text-5xl",
+                    i === activeIndex ? "text-mm-button-ink" : "text-white",
+                  )}
+                >
                   {s.title}
                 </h3>
-                <p className="max-w-xs text-sm text-slate-300">{s.p}</p>
+                <p
+                  data-system-copy
+                  className={cn(
+                    "max-w-xs text-sm transition-colors duration-500 ease-out",
+                    i === activeIndex ? "text-mm-button-ink" : "text-white",
+                  )}
+                >
+                  {s.p}
+                </p>
               </article>
             ))}
           </div>

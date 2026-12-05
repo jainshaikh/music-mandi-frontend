@@ -67,6 +67,10 @@ export default function TargetingSection() {
           <span>ESTIMATED AUDIENCE</span>
           <b id="audiencePulse">{estimateText}</b>
           <span>LIVE PREVIEW</span>
+          {/* Says the new estimate when a chip changes it (A11Y-27). */}
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {`Estimated audience: ${estimateText}`}
+          </span>
         </div>
         {CARDS.map((c) => (
           <div

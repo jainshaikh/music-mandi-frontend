@@ -20,28 +20,34 @@ html {
 body:has(.mm-public) {
   --mm-ink: #070a12;
   --mm-paper: #f7f4ef;
+  /* Orange despite the name: the text-selection colour (below). Kept as
+     named; nothing else reads it. */
   --mm-lime: #ff8a33;
-  --mm-pink: #ff1972;
-  --mm-blue: #6b4dff;
-  --mm-yellow: #ffb23f;
-  --mm-muted: #9ca3af;
   --mm-brand1: #ff1972;
   --mm-brand2: #ff7a3d;
   --mm-brand3: #ffb13b;
   --mm-navy: #080c17;
-  --mm-card: #101522;
-  --mm-soft: #151b2a;
-  --mm-line: rgba(11, 11, 11, 0.16);
-  --mm-line2: rgba(255, 255, 255, 0.1);
-  --mm-wline: rgba(255, 255, 255, 0.2);
   --mm-pad: clamp(18px, 2.5vw, 42px);
   --mm-ease: cubic-bezier(0.2, 0.78, 0.16, 1);
+  /* The one inner-page top offset (RES-02, RES-03, RES-10): PageShell, the
+     campaign builder and Contact all start from it. 92px on phones, where the
+     nav is shorter; the switch is the site's own 620px breakpoint (CQ-04). */
+  --mm-page-top: 106px;
+  /* Field boundaries: Faint Gray, 3.8:1 or better on every form surface and
+     field well, so a field is findable by its edge (SC 1.4.11). */
+  --mm-field-border: #62748e;
 
   margin: 0;
   background: var(--mm-navy);
   color: #f7f7fb;
   font-family: Arial, Helvetica, sans-serif;
   overflow-x: hidden;
+}
+
+@media (max-width: 619.98px) {
+  body:has(.mm-public) {
+    --mm-page-top: 92px;
+  }
 }
 
 /* Set by CustomCursor once its replacement cursor is actually running —
@@ -73,12 +79,10 @@ body:has(.mm-public)::before {
     linear-gradient(180deg, #070a12, #090e19);
 }
 
-.mm-public a,
-.mm-public button,
-.mm-public input {
-  font: inherit;
-  color: inherit;
-}
+/* No font/color reset for links, buttons or inputs here: Tailwind's preflight
+   already makes them inherit, inside `@layer base`, where component and
+   utility styles can still win. An unlayered copy of that reset used to sit
+   here and silently override them (CQ-02 in docs/FRONTEND_AUDIT.md). */
 
 .mm-public h1,
 .mm-public h2,
@@ -102,18 +106,57 @@ body:has(.mm-public)::before {
   }
 }
 
-@media (max-width: 950px) {
-  html.mm-cursor-active body:has(.mm-public) {
-    cursor: auto;
-  }
-}
-
 /* Set by PauseOffscreenAnimations while a [data-pause-offscreen] section is
    out of view, so its infinite animations stop costing a style recalc every
    frame. */
 .mm-public [data-offscreen],
-.mm-public [data-offscreen] * {
+.mm-public [data-offscreen] *,
+.mm-public [data-offscreen] *::before,
+.mm-public [data-offscreen] *::after {
   animation-play-state: paused !important;
+}
+
+/* The visitor's "Pause motion" choice (footer; A11Y-08). Every CSS loop holds
+   its current frame, as off-screen sections already do. Every loop on the
+   site is decorative and every reveal is a transition, so pausing never
+   leaves content hidden. */
+.mm-public[data-motion="paused"] *,
+.mm-public[data-motion="paused"] *::before,
+.mm-public[data-motion="paused"] *::after {
+  animation-play-state: paused !important;
+}
+
+/* The one entrance that is an animation, not a transition (the About hero's
+   first-paint rise, PERF-01): when motion is paused, or its section starts
+   off-screen, it is skipped rather than frozen on its hidden first frame. */
+.mm-public[data-motion="paused"] .animate-mm-rise,
+.mm-public [data-offscreen] .animate-mm-rise {
+  animation: none;
+}
+
+/* The home hero's GSAP entrance (HeroCarousel): the first slide's headline
+   lines and button, and the carousel controls, start hidden only until the
+   hero's script has run and set `data-hero-ready`, so they don't paint once
+   and then animate in. Never without JavaScript (`data-js`, PERF-01) and
+   never with motion reduced, where nothing animates them back. */
+@media (prefers-reduced-motion: no-preference) {
+  .mm-public[data-js]:not([data-motion="paused"])
+    #home:not([data-hero-ready])
+    :is([data-hero-line], [data-hero-cta], [data-hero-controls]) {
+    opacity: 0;
+  }
+
+  /* Same guard for the About hero record (AboutMotion zooms it in). */
+  .mm-public[data-js]:not([data-motion="paused"])
+    [data-about-motion]:not([data-about-ready])
+    [data-about-hero-visual] {
+    opacity: 0;
+  }
+}
+
+/* "Pause motion" also stops smooth anchor scrolling, like the OS setting. */
+html:has(.mm-public[data-motion="paused"]) {
+  scroll-behavior: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@ export default function TeleAdsSection() {
   return (
     <section
       id="tele-ads-home"
-      className="bg-mm-tele-ink sm:px-mm-gutter px-6 py-16 text-white"
+      className="bg-mm-tele-ink px-mm-gutter py-16 text-white"
     >
       <div className="border-mm-brand-1/22 md:grid-cols-mm-tele relative grid min-h-140 items-center gap-6 rounded-3xl border bg-neutral-950 px-5 py-7 shadow-2xl md:gap-16 md:p-12">
         <div className="min-w-0">
@@ -41,6 +41,7 @@ export default function TeleAdsSection() {
             className="aspect-mm-tele-video bg-mm-tele-black block h-auto w-full object-contain"
             src="/assets/tele-ads-calling.mp4"
             poster="/assets/tele-ads-calling.webp"
+            label="TELE ADs video"
           />
         </div>
       </div>

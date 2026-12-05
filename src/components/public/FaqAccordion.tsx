@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import styles from "./FaqAccordion.module.css";
 
@@ -19,9 +19,12 @@ export default function FaqAccordion({
   const [openIndex, setOpenIndex] = useState<number | null>(
     firstOpen ? 0 : null,
   );
+  const id = useId();
 
   return (
     <div className={styles["faq-items"]}>
+      {/* Closed answers are inert, so they're neither read nor reachable
+          while collapsed (A11Y-23); the "+" is decoration. */}
       {items.map((row, i) => (
         <div
           className={cn(styles["faq-item"], openIndex === i && styles.open)}
@@ -32,11 +35,18 @@ export default function FaqAccordion({
             className={styles["faq-q"]}
             onClick={() => setOpenIndex(openIndex === i ? null : i)}
             aria-expanded={openIndex === i}
+            aria-controls={`${id}-answer-${i}`}
           >
-            {row.q} <span>+</span>
+            {row.q} <span aria-hidden="true">+</span>
           </button>
-          <div className={styles["faq-a"]}>
-            <p>{row.a}</p>
+          <div
+            className={styles["faq-a"]}
+            id={`${id}-answer-${i}`}
+            inert={openIndex !== i}
+          >
+            <div className={styles["faq-a-inner"]}>
+              <p>{row.a}</p>
+            </div>
           </div>
         </div>
       ))}

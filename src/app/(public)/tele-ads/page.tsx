@@ -3,7 +3,6 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { TeleAdsProvider } from "@/components/public/tele-ads/TeleAdsContext";
 import TeleHeroActions from "@/components/public/tele-ads/TeleHeroActions";
-import SampleAdInline from "@/components/public/tele-ads/SampleAdInline";
 import TargetingSection from "@/components/public/tele-ads/TargetingSection";
 import FaqAccordion from "@/components/public/FaqAccordion";
 import LazyVideo from "@/components/public/LazyVideo";
@@ -109,7 +108,10 @@ export default function TeleAdsPage() {
             src="/assets/tele-ads-desktop.mp4"
             mobileSrc="/assets/tele-ads-mobile.mp4"
             poster="/assets/tele-ads-desktop.webp"
+            mobilePoster="/assets/tele-ads-mobile.webp"
             eagerPoster
+            label="background video"
+            controlClassName="z-3"
           />
 
           <div className={styles["tele-clean-copy"]}>
@@ -142,12 +144,12 @@ export default function TeleAdsPage() {
             {PRECISION_ITEMS.map((item) => (
               <article key={item.n}>
                 <span>{item.n}</span>
-                <b>{item.title}</b>
+                <h3>{item.title}</h3>
                 <p>{item.p}</p>
               </article>
             ))}
             <article className={styles["precision-benefit"]}>
-              <b>One placement. One measurable journey.</b>
+              <h3>One placement. One measurable journey.</h3>
               <ul className={styles["benefit-pills"]}>
                 {BENEFIT_PILLS.map((pill) => (
                   <li key={pill}>{pill}</li>
@@ -155,7 +157,6 @@ export default function TeleAdsPage() {
               </ul>
             </article>
           </div>
-          <SampleAdInline />
         </section>
 
         <TargetingSection />
@@ -170,18 +171,19 @@ export default function TeleAdsPage() {
               <li key={u}>{u}</li>
             ))}
           </ul>
-          <div className={styles["spec-row"]}>
+          {/* Term and description pairs (A11Y-28). */}
+          <dl className={styles["spec-row"]}>
             {SPECS.map((s) => (
               <div key={s.b}>
-                <b>{s.b}</b>
-                <span>{s.span}</span>
+                <dt>{s.b}</dt>
+                <dd>{s.span}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
 
-        <section className={cn(styles["tele-faq"], "tele-faq")}>
-          <div className={styles["faq-intro"]}>
+        <section className={styles["tele-faq"]}>
+          <div>
             <span className="route-kicker">FAQ</span>
             <h2>Frequently Asked Questions</h2>
           </div>

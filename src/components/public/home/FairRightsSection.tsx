@@ -21,7 +21,7 @@ const RIGHTS = [
 
 export default function FairRightsSection() {
   return (
-    <section className="bg-mm-ink sm:px-mm-gutter grid min-h-225 grid-cols-1 items-center gap-10 px-6 py-16 text-white md:grid-cols-2 md:gap-16 md:py-24">
+    <section className="bg-mm-ink px-mm-gutter grid min-h-225 grid-cols-1 items-center gap-10 py-16 text-white md:grid-cols-2 md:gap-16 md:py-24">
       <div>
         <Reveal as="div" className="eyebrow">
           Fair Rights, By Default

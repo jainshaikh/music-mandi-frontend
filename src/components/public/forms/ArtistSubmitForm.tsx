@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, FormEvent } from "react";
+import { useEffect, useRef, useState, FormEvent } from "react";
 
 import Field from "@/components/public/Field";
 import ArtistNameSearchField from "@/components/public/forms/ArtistNameSearchField";
@@ -9,7 +9,7 @@ import GenreMultiSelectField from "@/components/public/forms/GenreMultiSelectFie
 import ConfirmCard from "@/components/public/ConfirmCard";
 import RequiredMark from "@/components/public/RequiredMark";
 
-import { validateForm } from "@/lib/validateForm";
+import { setFieldInvalid, validateForm } from "@/lib/validateForm";
 import { INSTAGRAM_URL } from "@/lib/contact";
 import {
   BIO_MAX_LENGTH,
@@ -81,10 +81,18 @@ export default function ArtistSubmitForm() {
   const checkFileSize = (input: HTMLInputElement | null) => {
     const tooLarge = totalFileBytes(input?.files ?? []) > MAX_UPLOAD_BYTES;
 
-    input?.closest(".field")?.classList.toggle("invalid", tooLarge);
+    if (input) setFieldInvalid(input, tooLarge);
 
     return !tooLarge;
   };
+
+  // The submit button is disabled while sending, which drops its focus; after
+  // a failed send, put focus back on it (the error is announced by its alert).
+  const submitRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (status === "idle" && submitError) submitRef.current?.focus();
+  }, [status, submitError]);
 
   // Remembers what the last Spotify artist selection
   // filled in.
@@ -248,6 +256,7 @@ export default function ArtistSubmitForm() {
           label="Full name"
           name="fullName"
           placeholder="e.g. Ayesha Khan"
+          autoComplete="name"
           required
         />
 
@@ -262,6 +271,7 @@ export default function ArtistSubmitForm() {
           name="email"
           type="email"
           placeholder="you@example.com"
+          autoComplete="email"
           required
         />
 
@@ -270,10 +280,17 @@ export default function ArtistSubmitForm() {
           name="phone"
           type="tel"
           placeholder="+92 300 1234567"
+          autoComplete="tel"
           required
         />
 
-        <Field label="City" name="city" placeholder="e.g. Lahore" required />
+        <Field
+          label="City"
+          name="city"
+          placeholder="e.g. Lahore"
+          autoComplete="address-level2"
+          required
+        />
 
         <GenreMultiSelectField
           label="Genre"
@@ -296,15 +313,16 @@ export default function ArtistSubmitForm() {
             type="file"
             accept="audio/mpeg,audio/wav"
             multiple
+            aria-describedby="files-helper"
             onChange={(e) => checkFileSize(e.currentTarget)}
           />
 
-          <span className="helper">
+          <span className="helper" id="files-helper">
             Supported formats: MP3 or WAV. Maximum size: {MAX_UPLOAD_LABEL} in
             total. Bigger file? Add a link under Other links instead.
           </span>
 
-          <span className="error">
+          <span className="error" id="files-error">
             These files add up to more than {MAX_UPLOAD_LABEL}. Remove some, or
             add a link under Other links instead.
           </span>
@@ -367,7 +385,7 @@ export default function ArtistSubmitForm() {
           />
 
           <div className="flex gap-3">
-            <span className="helper text-rose-400!" aria-live="polite">
+            <span className="helper text-[#ff708f]!" aria-live="polite">
               {bio.length >= BIO_MAX_LENGTH ? BIO_TOO_LONG_MESSAGE : ""}
             </span>
 
@@ -376,7 +394,9 @@ export default function ArtistSubmitForm() {
             </span>
           </div>
 
-          <span className="error">Tell us a little about yourself.</span>
+          <span className="error" id="bio-error">
+            Tell us a little about yourself.
+          </span>
         </div>
 
         <Field
@@ -388,12 +408,16 @@ export default function ArtistSubmitForm() {
 
       <div className={styles["form-actions"]}>
         {submitError ? (
-          <p role="alert" className="mr-auto self-center text-sm text-rose-400">
+          <p
+            role="alert"
+            className="mr-auto self-center text-sm text-[#ff708f]"
+          >
             {submitError}
           </p>
         ) : null}
 
         <button
+          ref={submitRef}
           className="btn fill"
           type="submit"
           disabled={status === "submitting"}

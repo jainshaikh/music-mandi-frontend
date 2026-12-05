@@ -14,8 +14,9 @@ const TITLE = "Music Mandi. Release. Track. Get Paid.";
 const DESCRIPTION =
   "The platform Pakistani artists and labels use to release music worldwide, manage their rights, and see every rupee they earn.";
 
+// Already names the site, so it opts out of the "%s · Music Mandi" template.
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   openGraph: {
     title: TITLE,

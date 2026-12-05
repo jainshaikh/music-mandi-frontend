@@ -15,6 +15,18 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // Logos and icons. Their names aren't versioned, so they are not
+        // marked immutable: a day's caching, then a background revalidation,
+        // instead of a revalidation on every visit (PERF-09).
+        source: "/:dir(images|silderlogo)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
     ];
   },
 };

@@ -1,12 +1,6 @@
-@keyframes float {
-  50% {
-    transform: translateY(-12px);
-  }
-}
-
 .route-art {
   min-height: 420px;
-  border-radius: 30px;
+  border-radius: 24px;
   /* background:
     radial-gradient(
       circle at 50% 45%,
@@ -30,11 +24,18 @@
   width: min(310px, 56%);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff1972, #ff7b3f 60%, #ffb43d);
+  background: linear-gradient(
+    135deg,
+    var(--mm-brand1),
+    var(--mm-brand2) 60%,
+    var(--mm-brand3)
+  );
   display: grid;
   place-items: center;
   box-shadow: 0 40px 100px rgba(255, 25, 114, 0.28);
-  animation: float 5s ease-in-out infinite;
+  /* The same keyframes as the About badge (about-float, applied in
+     RouteArt.tsx), at this disc's own 5s (ANI-07). */
+  animation-duration: 5s;
 }
 
 .route-art .art-disc img {
@@ -59,13 +60,13 @@
   opacity: 0.45;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 949.98px) {
   .route-art {
     min-height: 330px;
   }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 619.98px) {
   .route-art {
     min-height: 280px;
   }

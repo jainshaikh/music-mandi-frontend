@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import MotionToggle from "@/components/public/MotionToggle";
 import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/contact";
 
 function InstagramIcon() {
@@ -103,16 +104,19 @@ export default function Footer() {
   return (
     <footer
       id="about"
-      className="bg-mm-ink text-mm-paper sm:px-mm-gutter flex flex-col justify-between px-4 pt-13 pb-5 sm:pt-18 sm:pb-6"
+      className="bg-mm-ink text-mm-paper px-mm-gutter flex flex-col justify-between pt-13 pb-5 sm:pt-18 sm:pb-6"
     >
       <div className="md:grid-cols-mm-footer grid grid-cols-1 items-start gap-8 sm:gap-12">
         <div>
           <div className="flex items-center gap-3.5">
+            {/* The name is right beside it, so the logo is decorative. */}
             <Image
               src="/images/music-mandi-logo.png"
-              alt="Music Mandi logo"
-              width={54}
-              height={54}
+              alt=""
+              // Same size as the nav and announcement logos: one shared
+              // 128px image (PERF-04).
+              width={64}
+              height={51}
               className="size-13.5 rounded-full object-contain"
             />
             <div>
@@ -139,7 +143,10 @@ export default function Footer() {
             ))}
           </div>
         </div>
-        <nav className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap md:gap-7">
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap md:gap-7"
+        >
           <Link
             href="/#tamasha-launch"
             className="text-xs tracking-widest text-white uppercase"
@@ -166,9 +173,12 @@ export default function Footer() {
           </Link>
         </nav>
       </div>
-      <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/9 pt-5 text-xs tracking-widest text-slate-500 uppercase sm:flex-row">
+      <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/10 pt-5 text-xs tracking-widest text-slate-400 uppercase sm:flex-row">
         <span>&copy; Music Mandi 2026 &middot; Pakistan</span>
-        <span>Developed by Black Lion</span>
+        <div className="flex flex-col gap-5 sm:flex-row sm:gap-7">
+          <MotionToggle />
+          <span>Developed by Black Lion</span>
+        </div>
       </div>
     </footer>
   );

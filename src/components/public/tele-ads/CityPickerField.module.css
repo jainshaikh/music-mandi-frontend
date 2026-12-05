@@ -73,7 +73,7 @@
   padding: 5px 6px 5px 11px;
   border-radius: 999px;
   background: rgba(255, 25, 114, 0.12);
-  border: 1px solid rgba(255, 79, 132, 0.35);
+  border: 1px solid rgba(255, 75, 131, 0.35);
   color: #fff;
   font-size: 12px;
 }
@@ -90,6 +90,18 @@
   cursor: pointer;
   display: grid;
   place-items: center;
+}
+
+/* The × stays a 16px circle; a transparent 24×24 ::before is the tap area
+   (RES-09). It stays inside the badge's own padding. */
+.city-badge button {
+  position: relative;
+}
+
+.city-badge button::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 
 .city-badge button:hover {

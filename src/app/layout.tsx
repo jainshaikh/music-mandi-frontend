@@ -1,20 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Not preloaded: no route renders these yet (the public site uses Arial),
-// and a preload would spend ~50KB of first-load bandwidth on every page.
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  preload: false,
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  preload: false,
-});
+// No web fonts here: the public site uses system fonts (Arial, Georgia,
+// Courier New). The Geist fonts for future dashboards live in
+// src/lib/dashboardFonts.ts, for their own layout to import (PERF-08).
 
 export const metadata: Metadata = {
   title: "Music Mandi",
@@ -29,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // this tells Next.js to switch it off during route changes so a new
       // page starts at the top instantly instead of animating there.
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

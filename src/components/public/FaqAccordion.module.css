@@ -1,9 +1,13 @@
+/* One rule each (CQ-06). Every side takes the hairline colour; only the list
+   top and each item's bottom are drawn. */
 .faq-items {
-  border-top: 1px solid #555;
+  border-top: 1px solid;
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .faq-item {
-  border-bottom: 1px solid #555;
+  border-bottom: 1px solid;
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .faq-q {
@@ -15,52 +19,54 @@
   padding: 22px 0;
   display: flex;
   justify-content: space-between;
-  cursor: none;
+  gap: 20px;
+  cursor: pointer;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
+/* Hidden only while CustomCursor's replacement is running (A11Y-10). */
+:global(html.mm-cursor-active) .faq-q {
+  cursor: none;
+}
+
+/* The answer opens to its own height (0fr → 1fr), on the same curve and
+   duration as the old max-height, which capped answers at 200px and could
+   clip them at larger text sizes (A11Y-23). */
 .faq-a {
-  max-height: 0;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.55s var(--mm-ease);
+}
+
+.faq-a-inner {
+  min-height: 0;
   overflow: hidden;
-  transition: max-height 0.55s var(--mm-ease);
 }
 
 .faq-a p {
   padding: 0 0 23px;
   max-width: 700px;
   font-size: 18px;
+  line-height: 1.5;
   color: #cfcac0;
 }
 
 .faq-item.open .faq-a {
-  max-height: 200px;
+  grid-template-rows: 1fr;
 }
 
 .faq-item.open .faq-q span {
   transform: rotate(45deg);
 }
 
+/* Only the "+" turning into a "×" eases (it was `all`). */
 .faq-q span {
-  transition: 0.4s var(--mm-ease);
+  transition: transform 0.4s var(--mm-ease);
 }
 
-.faq-items,
-.faq-item {
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.faq-q {
-  font-size: 13px;
-  line-height: 1.4;
-  gap: 20px;
-}
-
-.faq-a p {
-  line-height: 1.5;
-}
-
-@media (max-width: 620px) {
+@media (max-width: 619.98px) {
   .faq-q {
     font-size: 12px;
     padding: 19px 0;
@@ -86,8 +92,4 @@
 
 :global(.faq-redesign) .faq-a p {
   font-size: 15px;
-}
-
-:global(.tele-faq) .faq-items {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }

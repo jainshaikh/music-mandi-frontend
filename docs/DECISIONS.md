@@ -168,11 +168,11 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 - Status: Accepted
 - Consequence:
   1. **Two real bugs found and fixed while building the theme file, both confirmed via computed-style inspection in the browser, not a visual read of the CSS** — the standard this codebase already holds itself to (DEC-019 consequence 3):
-     - `@theme` (non-`inline`) mirrors every key to a `:root`-level custom property and resolves that key's own `var(--mm-*)` reference *there*. But `--mm-*` (ink/paper/brand/pad/ease) are defined on `body.mm-public-body`, never at `:root` (see `public-base.css`), so the resolution permanently fails and every descendant inherits the already-broken value — `bg-mm-ink/74` computed to fully transparent, the announcement's 3-stop brand gradient computed to three transparent stops. Fixed by declaring `PublicDesignTokens.theme.css`'s tokens under `@theme inline` instead, which substitutes each value directly into the utility classes that use it (resolved where the class is actually applied, always under `body.mm-public-body`) rather than through the broken `:root` indirection.
+     - `@theme` (non-`inline`) mirrors every key to a `:root`-level custom property and resolves that key's own `var(--mm-*)` reference _there_. But `--mm-*` (ink/paper/brand/pad/ease) are defined on `body.mm-public-body`, never at `:root` (see `public-base.css`), so the resolution permanently fails and every descendant inherits the already-broken value — `bg-mm-ink/74` computed to fully transparent, the announcement's 3-stop brand gradient computed to three transparent stops. Fixed by declaring `PublicDesignTokens.theme.css`'s tokens under `@theme inline` instead, which substitutes each value directly into the utility classes that use it (resolved where the class is actually applied, always under `body.mm-public-body`) rather than through the broken `:root` indirection.
      - `--z-*` is **not** an extensible Tailwind v4 theme namespace (unlike `--color-*`/`--spacing-*`/`--text-*`/etc.) — a `--z-mm-*` block inside `@theme` silently generated no utility classes at all (confirmed: `.z-mm-nav` was absent from the compiled stylesheet, computed `z-index` was `auto` everywhere). Fixed by defining z-index as plain `@utility z-mm-nav { z-index: 850; }`-style rules instead.
   2. **A third real, pre-existing bug surfaced and was corrected**: `shared.css`'s ambient `.mm-public a, .mm-public button, .mm-public input { font: inherit; color: inherit; }` is a plain, unlayered rule, so per CSS cascade-layer rules it always wins over a same-property Tailwind utility (which lives in a lower-priority layer) regardless of specificity — it silently resets font-size/weight/line-height back to inherited on every anchor/button that isn't also carrying a higher-specificity unlayered class like `.btn`. This broke the mobile menu's link/login text sizing (`text-mm-mobile-link` computed to the browser default 16px instead of `12vw`, confirmed via `getComputedStyle`), the desktop nav links, the hamburger icon size, and the announcement's close button and "Watch →" link. Fixed by adding Tailwind's `!` important modifier (canonical trailing form, e.g. `text-mm-9!`) to exactly the font-size/weight/line-height utilities on elements where shared.css's ambient rule would otherwise win — same category of issue as the pre-existing `.btn`/`.btn.light` override on the nav's Submit Music button (which already needed the same treatment).
   3. AnnouncementBar and Nav no longer share any JS state for the "nav snaps to top when the announcement is dismissed" behavior — Nav reacts via a plain CSS sibling-selector rule (`.mm-announcement.mm-hide ~ .mm-nav { top: 0; }`) keyed off literal marker classes, requiring AnnouncementBar to render before Nav in `layout.tsx` (documented inline there). A relational selector has no Tailwind equivalent, arbitrary or otherwise, so this stays plain CSS rather than becoming shared state — consistent with keeping each split-out component simple per the second user request above.
-  4. **A fourth real, reproducible rendering bug** was found in `SplashScreen`'s entrance effects (the "MUSIC MANDI" letter reveal and the progress-bar fill), both ported as CSS `@keyframes` animations with `animation-fill-mode: forwards` ending at `transform: none`, starting from a Tailwind transform utility (`translate-y-mm-rise rotate-6`, `-translate-x-full`). The Web Animations API and `getComputedStyle` both confirmed these animations reached `playState: "finished"` with a true identity transform — but the browser kept *painting* each element at its pre-animation offset (letters ~30-40px below their box, fully clipped by the row's `overflow-hidden`; the progress fill sitting 150px left of the track, i.e. still at its starting `-100%`). Isolated by toggling one class at a time on a live page (confirmed via `getBoundingClientRect`): removing only the `animate-*` class fixed the position, and rewriting the keyframe with explicit `from`/`to` values (instead of relying on an implicit 0% state) made no difference — the bug is specific to a CSS-animation `fill: forwards` hold following a large-magnitude starting transform, not to keyframe syntax. Fixed by replacing both with a mount-triggered CSS **transition** instead (a `risen` state flipped via `requestAnimationFrame` in a `useEffect`, swapping between the starting-transform classes and `translate-y-0`/`translate-x-0`) — an ordinary style-to-style interpolation, which doesn't hit this bug since there's no fill-mode hold involved. `--animate-mm-rise`/`--animate-mm-load` and their `@keyframes` were removed from `PublicDesignTokens.theme.css` as a result (no remaining consumers).
+  4. **A fourth real, reproducible rendering bug** was found in `SplashScreen`'s entrance effects (the "MUSIC MANDI" letter reveal and the progress-bar fill), both ported as CSS `@keyframes` animations with `animation-fill-mode: forwards` ending at `transform: none`, starting from a Tailwind transform utility (`translate-y-mm-rise rotate-6`, `-translate-x-full`). The Web Animations API and `getComputedStyle` both confirmed these animations reached `playState: "finished"` with a true identity transform — but the browser kept _painting_ each element at its pre-animation offset (letters ~30-40px below their box, fully clipped by the row's `overflow-hidden`; the progress fill sitting 150px left of the track, i.e. still at its starting `-100%`). Isolated by toggling one class at a time on a live page (confirmed via `getBoundingClientRect`): removing only the `animate-*` class fixed the position, and rewriting the keyframe with explicit `from`/`to` values (instead of relying on an implicit 0% state) made no difference — the bug is specific to a CSS-animation `fill: forwards` hold following a large-magnitude starting transform, not to keyframe syntax. Fixed by replacing both with a mount-triggered CSS **transition** instead (a `risen` state flipped via `requestAnimationFrame` in a `useEffect`, swapping between the starting-transform classes and `translate-y-0`/`translate-x-0`) — an ordinary style-to-style interpolation, which doesn't hit this bug since there's no fill-mode hold involved. `--animate-mm-rise`/`--animate-mm-load` and their `@keyframes` were removed from `PublicDesignTokens.theme.css` as a result (no remaining consumers).
   5. The desktop nav's dead `nav-login-btn` CSS (styling for a `#loginOpen` button) was not ported — the user's own concurrent edit to `SiteChrome.tsx` (uncommitted at the start of this task) had already deleted the commented-out JSX for that button, confirming it's an intentionally-disabled control, not a bug to fix. Consistently, the mobile menu's `#mobileLogin` button was also commented out (by the user, concurrently, mid-task) and then, on the user's confirmation, removed entirely along with `openRoleModal`/`roleModalOpen` state and the `#roleModal` role-selection modal JSX — with login disabled on both entry points, the modal had no remaining trigger. Login has no UI-only demo entry point anywhere in the nav for now; revisit `/login`/`/tele-ads/login` wiring when real auth is scoped.
   6. Verified in-browser at desktop (1440px), tablet (~930px, 1180px/950px breakpoints), and mobile (375px/390px) widths: splash screen (letters and progress bar both animate in and land fully visible/aligned, confirmed via `getBoundingClientRect`), announcement bar (including dismiss → nav snap-to-top), full desktop nav with the gradient Submit Music button, and hamburger → full-screen mobile menu (links, Submit Music). No console errors. `pnpm lint`, `pnpm build` (typecheck), `pnpm test`, and `pnpm test:e2e` all pass.
 
@@ -185,7 +185,7 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 - Consequence:
   1. HeroCarousel's logic (autoplay timer, video play/pause on active-slide change, prev/next/dot navigation) is untouched; this is a class-authoring pass. Verified pixel-equivalent to the pre-change render at desktop (1440px) and mobile (390px) for all 3 slides (video shade, gradient heading text, dot/arrow controls).
   2. **A real, user-reported bug was fixed while doing this pass**: slide 0's mobile heading used `50vw` (`--text-mm-hero-mobile-lg`) versus slides 1/2's `15vw` (`--text-mm-hero-mobile`) for the identical role — over 3x larger, and confirmed broken (text overflowing past both screen edges, letters cut off) rather than an intentional design choice. Initially ported faithfully as-is (matching this codebase's usual "don't fix what wasn't asked" discipline), but the user directly reported it visually breaking on mobile, which settles it as a genuine pre-existing bug rather than a deliberate characteristic — same category as DEC-019's `AUTOPLAY_MS` typo. Fixed by pointing slide 0 at the same `--text-mm-hero-mobile` (`15vw`) token slides 1/2 already use; `--text-mm-hero-mobile-lg` removed from the theme file (no remaining consumers). Verified in-browser: slide 0's mobile heading now renders at the same well-fitting size as the other two slides.
-  3. One coincidental value collision was raised by Tailwind's IDE tooling but not resolved the way suggested: it flagged `mt-6.5`/`h-9.5` as equal to already-registered chrome tokens (`mt-mm-lg` = 26px, `h-mm-chrome-top-sm` = 38px) and offered to rewrite them. The reasoning to decline stands — reusing a token whose *name* describes an unrelated concept (a loader logo's margin, an announcement bar's mobile height) for a hero CTA's margin or a carousel button's size reads as a copy-paste mistake to a future maintainer, even though the numbers match — but the editor's format-on-save applied the rewrite anyway for `mt-6.5` → `mt-mm-lg` before this could be enforced; left as the editor set it, since it's CSS-identical either way and not worth fighting the tooling over on every save.
+  3. One coincidental value collision was raised by Tailwind's IDE tooling but not resolved the way suggested: it flagged `mt-6.5`/`h-9.5` as equal to already-registered chrome tokens (`mt-mm-lg` = 26px, `h-mm-chrome-top-sm` = 38px) and offered to rewrite them. The reasoning to decline stands — reusing a token whose _name_ describes an unrelated concept (a loader logo's margin, an announcement bar's mobile height) for a hero CTA's margin or a carousel button's size reads as a copy-paste mistake to a future maintainer, even though the numbers match — but the editor's format-on-save applied the rewrite anyway for `mt-6.5` → `mt-mm-lg` before this could be enforced; left as the editor set it, since it's CSS-identical either way and not worth fighting the tooling over on every save.
   4. `pnpm lint`, `pnpm build` (typecheck), `pnpm test`, and `pnpm test:e2e` all pass.
 
 **DEC-022: Fix the Tamasha banner image leaving a black gap in its frame on narrow/short aspect ratios**
@@ -261,7 +261,7 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 - Status: Accepted
 - Consequence:
   1. The ring's two dots (`::before`/`::after` in the source) became real `<span>` elements — consistent with this session's established preference for a real DOM node over `content-['']`.
-  2. A custom `animate-orbit-spin` utility/keyframe (22s, matching the source) was added to `PublicDesignTokens.theme.css`, named distinctly from `PartnerRunway`'s/`DspMarquee`'s marquee keyframes and from the *other* `@keyframes spin` this same codebase already has scoped inside `FinalCtaSection.module.css` (per this repo's own history: `spin` was intentionally duplicated per-file when the old `page.module.css` was split, since each CSS Module scopes the name independently) — the new shared global file has no such per-file scoping, so a distinct name was required to avoid a real collision once `FinalCtaSection` is converted next.
+  2. A custom `animate-orbit-spin` utility/keyframe (22s, matching the source) was added to `PublicDesignTokens.theme.css`, named distinctly from `PartnerRunway`'s/`DspMarquee`'s marquee keyframes and from the _other_ `@keyframes spin` this same codebase already has scoped inside `FinalCtaSection.module.css` (per this repo's own history: `spin` was intentionally duplicated per-file when the old `page.module.css` was split, since each CSS Module scopes the name independently) — the new shared global file has no such per-file scoping, so a distinct name was required to avoid a real collision once `FinalCtaSection` is converted next.
   3. Verified in-browser at desktop (1440px) and mobile (390px): the ring and core now render as full circles exactly as the design clearly intended, confirmed the spin animation is running at the correct 22s duration via the Web Animations API, and confirmed layout/copy/rights-list match the source. `pnpm lint`, `pnpm build`, `pnpm test`, and `pnpm test:e2e` all pass. `FairRightsSection.module.css` deleted.
 
 **DEC-029: Replace FairRightsSection's fixed-diameter orbit ring/core with percentage-of-parent sizing**
@@ -284,6 +284,7 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 - Consequence:
   1. The core `<div>`'s bold/uppercase live text, its gradient background, and the now-dead `text-mm-orbit`/`leading-mm-orbit` theme tokens were removed; `size-mm-orbit-core` (still 42%×42%) now sizes an `Image` instead of a text container.
   2. The rotating ring and its two pink accent dots (`.orbit-ring`'s CSS-confirmed final styles) are untouched — only the inner core changed.
+     - **Correction (2026-12-05, ANI-05):** no ring element has been rendered since the Tailwind migration (738ae99), so the ring was not in fact "untouched". DEC-053 keeps the current appearance without it, and its unused `size-mm-orbit-ring` token has been removed.
   3. Verified via screenshot at 375px and 1440px: the badge renders fully inside the ring at both sizes with no reflow risk at any width in between, since it scales as a single image rather than reflowing text. `pnpm lint`, `pnpm build`, `pnpm test`, and `pnpm test:e2e` all pass.
 
 **DEC-031: Convert TamashaLaunchSection to the new rewrite standard**
@@ -373,7 +374,7 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 
 - Date: 2026-10-02
 - Decision: A set of load-path fixes for the home page, found by profiling the live site and production builds with Playwright + Chrome DevTools Protocol network logging:
-  1. **Video re-encoded and renamed** (`public/assets/*.mp4`). The four originals were 1920×1080 at ~3 Mbps with the `moov` atom at the *end* of the file (so Chrome fetched, aborted, seeked to the end, and re-fetched — duplicate bytes and extra round trips before the first frame) and a silent audio track. Each hero video now has a 1280-wide desktop cut and a portrait center-crop mobile cut (the exact region `object-cover` already showed on phones), plus first-frame WebP posters; the TeleAds card video is 720-wide. Total hero video went 5.6 MB → 1.1 MB (desktop) / 0.73 MB (mobile); TeleAds 1.78 MB → 0.24 MB. Recipe (ffmpeg): desktop `-vf scale=1280:-2`, mobile `-vf crop=608:1080,scale=540:960`, both `-c:v libx264 -preset veryslow -crf 28 -profile:v high -pix_fmt yuv420p -an -movflags +faststart`; posters `-frames:v 1` with the same filter and `-c:v libwebp -quality 62`.
+  1. **Video re-encoded and renamed** (`public/assets/*.mp4`). The four originals were 1920×1080 at ~3 Mbps with the `moov` atom at the _end_ of the file (so Chrome fetched, aborted, seeked to the end, and re-fetched — duplicate bytes and extra round trips before the first frame) and a silent audio track. Each hero video now has a 1280-wide desktop cut and a portrait center-crop mobile cut (the exact region `object-cover` already showed on phones), plus first-frame WebP posters; the TeleAds card video is 720-wide. Total hero video went 5.6 MB → 1.1 MB (desktop) / 0.73 MB (mobile); TeleAds 1.78 MB → 0.24 MB. Recipe (ffmpeg): desktop `-vf scale=1280:-2`, mobile `-vf crop=608:1080,scale=540:960`, both `-c:v libx264 -preset veryslow -crf 28 -profile:v high -pix_fmt yuv420p -an -movflags +faststart`; posters `-frames:v 1` with the same filter and `-c:v libwebp -quality 62`.
   2. **Video loads after the page, not with it.** `HeroCarousel` renders slide 1's poster immediately (`fetchPriority="high"`) and mounts its `<video>` only after window `load`; each later slide mounts when it becomes active or once the previous slide can play through. `<source media="(max-width: 620px)">` picks the mobile cut. Hero media is offset `top-px` instead of `inset-0`, because Chrome ignores media that exactly fills the viewport as an LCP candidate — without it the poster never counted and a hidden slide's video (Chrome records decoded video frames even under `opacity:0`/`visibility:hidden`) became a falsely late LCP. The below-the-fold TeleAds video uses a new `LazyVideo` component: no `src`/poster until within 400px of the viewport, plays only while visible.
   3. **Public theme is server-rendered.** `public-base.css` keys off `body:has(.mm-public)` instead of a `mm-public-body` class added by `PublicScope.tsx` in a `useEffect` (deleted). Every `mm-*` color resolves through variables defined there, so until hydration the splash rendered transparent, gradient headline text was invisible, and the font fell back to serif — on the live site that broken state lasted ~40 s. Hiding the native cursor is now gated on `html.mm-cursor-active`, set by `CustomCursor` only once its replacement cursor is running (new `mm-cursor-active:` variant hides the dot/ring until then).
   4. **Splash screen removed** (`SplashScreen.tsx` and its splash-only tokens deleted) — user decision, chosen over shortening it or showing it once per session. It hid all content until JS hydrated, then added ~1.6 s of counting plus a 1.2 s exit.
@@ -427,7 +428,7 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 
 - Date: 2026-10-02
 - Decision:
-  1. **BUG-09 (estimated audience rises then falls; cards overlap):** the overlap came from a stray `.audience-card { min-height: 360px }` in `TargetingSection.module.css` (copied from an unrelated dashboard tile with the same class name) that stretched every absolutely-positioned card to 360 px, so Device covered Region and Behaviour covered Demographic, and on mobile all four covered the estimate. Removed. The number came from `130 − activeChips × 25.28` with "Pakistan" pre-selected as a toggle (QA's first click *removed* it, so the value rose) and an `interacted` shortcut that showed `130M` on load but `104.7M` for the same selection later. Replaced by `audienceEstimate.ts`: base 130M × a factor per selected filter (18 to 34 ×0.55, Smartphone ×0.62, High data ×0.40 — illustrative, like the "Illustrative estimates" note on /tele-ads/create); "Pakistan" and "All genders" describe the base market (factor 1), so they're shown permanently selected (disabled buttons) instead of toggles that change nothing. Deterministic, and switching a filter on can only shrink the number. Also dropped the cards' `backdrop-filter` (cards are near-opaque; it was being recomputed every frame over the animated glow dots — BUG-03) and raised their background opacity 0.92 → 0.97 to compensate.
+  1. **BUG-09 (estimated audience rises then falls; cards overlap):** the overlap came from a stray `.audience-card { min-height: 360px }` in `TargetingSection.module.css` (copied from an unrelated dashboard tile with the same class name) that stretched every absolutely-positioned card to 360 px, so Device covered Region and Behaviour covered Demographic, and on mobile all four covered the estimate. Removed. The number came from `130 − activeChips × 25.28` with "Pakistan" pre-selected as a toggle (QA's first click _removed_ it, so the value rose) and an `interacted` shortcut that showed `130M` on load but `104.7M` for the same selection later. Replaced by `audienceEstimate.ts`: base 130M × a factor per selected filter (18 to 34 ×0.55, Smartphone ×0.62, High data ×0.40 — illustrative, like the "Illustrative estimates" note on /tele-ads/create); "Pakistan" and "All genders" describe the base market (factor 1), so they're shown permanently selected (disabled buttons) instead of toggles that change nothing. Deterministic, and switching a filter on can only shrink the number. Also dropped the cards' `backdrop-filter` (cards are near-opaque; it was being recomputed every frame over the animated glow dots — BUG-03) and raised their background opacity 0.92 → 0.97 to compensate.
   2. **BUG-10 (industry tags look clickable):** the "Built for" use cases and the benefit tags were plain text styled as outlined pills identical to the real Targeting chip buttons. Now `<ul>` lists with a small brand-coloured dot marker — no border/pill shape.
   3. **BUG-06 ("100+ Platforms" badge hidden behind the dashboard):** the build QA tested had the badge before the 3D-rotated panel with no z-index. Current code (z-10) already paints it on top in Chrome at 1200–1366 px and 390 px; as hardening for engines that depth-sort transformed siblings in a perspective context (Safari), the badge now comes after the panel in the DOM, like the right-hand badge. Screenshots before/after are pixel-identical.
   4. **BUG-07 ("Nine Systems" cards not interactive; edge cards clipped) — decision: informational:** removed the click affordances (hover `↗` arrow, hover text colour, and the `cursor-hover-target` marker that grew the custom cursor; the marker is gone from `CustomCursor`'s selector too). The track now snaps to the active card (centred where possible, CSS-transitioned) instead of panning continuously, so the highlighted card is always fully visible; the viewport has a soft edge-fade mask instead of a hard clip. Cards use `transition` instead of `transition-all`.
@@ -436,7 +437,6 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 - Consequence:
   1. Verified: cards have no overlaps at 1366/820/390 px and the estimate is readable on mobile; QA's click sequence now reads 130.0M → 71.5M → 44.3M → 17.7M and toggling a filter off and on returns the same value; use-case/benefit tags render with no border/padding at 1366 and 390 px; the Nine Systems active card is fully visible at all nine steps at 1440 and 390 px. Tests: `src/tests/audienceEstimate.test.ts` (monotonic over all 32 selections, deterministic), `src/tests/e2e/site.spec.ts` (BUG-09 overlap + narrowing).
   2. Follow-up (not done): `TargetingSection.module.css` contains two near-duplicate passes of the section's styles (an older `.targeting-new` set and a later `.targeting-new.restored-targeting` set that out-ranks it); consolidating them is a separate clean-up under the Tailwind rewrite standard. If real audience data becomes available, replace the factors in `audienceEstimate.ts`.
-
 
 **DEC-042: QA bug report fix — mobile hero shows the whole frame (BUG-13)**
 
@@ -499,3 +499,371 @@ Lightweight decision log. Do not create speculative decisions for requirements n
 - Reason: QA bug sheet dated 01/12 (bugs 1–5, Submit Music form).
 - Status: Accepted (bugs 1, 3, 4, 5); bug 2 blocked on backend
 - Consequence: Verified in-browser at 1366 px and 390 px (row layout, asterisks, counter, limit message). Tests: `src/tests/artistSubmitRoute.test.ts` (lowercase genres accepted, empty links accepted, a link validated only when given, every asterisked field required, bio 100/101 characters, CRLF counted as one); `src/tests/e2e/forms.spec.ts` (bug sheet #1 layout at desktop and mobile, #3 submits with no links and flags an `http://` link, #4 asterisks on exactly the required labels, #5 paste is capped at 100 with counter and message). The old BUG-01 e2e test was removed: it drove `MultiSelectField`'s checkbox menu, which this form no longer renders (`GenreMultiSelectField` replaced it), so it could no longer pass. The BUG-11 test now picks a genre through the current picker.
+
+**DEC-047: `cn()` knows the site's own theme tokens, compiled ahead of time (audit CQ-01 / VIS-01)**
+
+- Date: 2026-12-04
+- Decision: `src/lib/utils.ts` no longer re-exports the stock `cn`.
+  - `src/lib/cn.config.mjs` registers each custom token under the scale it belongs to. That covers the `mm-*` font sizes, tracking, shadow, radius, blur, easing and aspect tokens, the three `@utility` background images (`bg-mm-grid`, `bg-mm-hero-shade`, `bg-mm-record`) and the text shadow. This is the configuration recommended in `docs/FRONTEND_AUDIT.md` (CQ-01).
+  - The config is compiled ahead of time with the installed package's own CLI: `pnpm cn:tables` runs `cn build --full`, keeping every class group with no subsetting, and writes `src/lib/cn-tables.ts`. `utils.ts` builds `cn` from `cn/engine` with those tables.
+  - `leading-mm-*` is deliberately not registered, because a later `text-*` size would then remove it (the About hero).
+  - The generated file is excluded from ESLint and formatted by Prettier as part of the script.
+- Reason:
+  - The stock config filed `text-mm-11` as a text colour, so `text-white` removed it and the announcement bar rendered at 16 px instead of 11 px (VIS-01). It also misfiled `shadow-mm-cta`, the three background images and `text-shadow-mm-hero`.
+  - Configuring at runtime with `cn/config` (the audit's snippet as written) fixes the bug, but it ships the default config and its compiler to the browser. On a production build that measured +16.6 KiB transferred and +133 KiB decoded JS on every route.
+  - Precompiling keeps the stock engine-plus-tables runtime, at +0.2 KiB. No dependency was added: `cn@0.3.0` was already installed.
+- Status: Accepted
+- Consequence:
+  - The only visible change is that the announcement text at 620 px and wider is now 11 px. A pixel diff of 7 routes × 390/800/1440 px against the Phase 0 baseline shows nothing else.
+  - Of the 53 `cn()` call sites (157 branch combinations), two give different output. The announcement bar keeps `text-mm-11`. The active hero dot keeps `rounded-mm-pill` over `rounded-full`, which renders identically.
+  - Performance is unchanged within noise: an interleaved A/B against HEAD was run for the bimodal LCP cells.
+  - `src/tests/cn.test.ts` covers the tokens, and fails if `cn-tables.ts` is out of date with the config.
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-048: No unlayered font/colour reset on public links, buttons and inputs (audit CQ-02, VIS-02, VIS-03)**
+
+- Date: 2026-12-04
+- Decision:
+  - Deleted `.mm-public a, .mm-public button, .mm-public input { font: inherit; color: inherit }` from `src/app/(public)/public-base.css`. It is not moved into `@layer base`: Tailwind's preflight already applies the same inheritance there (`a { color: inherit }`; `button, input, … { font: inherit; color: inherit }`), and browsers set no font on links. A comment in its place explains why it must not come back.
+  - Removed the 20 Tailwind `!` modifiers that existed only to beat it: 16 in `Nav.tsx` (desktop links, the ☰ button, the mobile-menu links) and 4 in `AnnouncementBar.tsx` ("Watch →" and ×).
+  - The other 17 `!` stay, because each beats a different rule: `.btn` (unlayered, 0,2,0) on the Nav and FinalCta calls to action, the `.error`-style `<p>` in CampaignBuilder, and `.helper` in ArtistSubmitForm.
+- Reason:
+  - The rule was unlayered, so it beat every Tailwind utility (layered) and every single-class module rule on links, buttons and inputs.
+  - As a result, authored sizes and colours were ignored on the footer links (VIS-02), the TELE ADs FAQ, the date-picker days and the campaign chips (VIS-03).
+- Status: Accepted
+- Consequence:
+  - **What changed visibly** (the authored values now apply):
+    - Footer links are 12 px; the social links are Muted Gray and turn white on hover.
+    - TELE ADs FAQ questions are 13 px / 1.4 (12 px on phones), and the home FAQ line height is 1.4.
+    - Date-picker days are 12 px.
+    - Unselected campaign chips are #d8dce4.
+  - **Verification:**
+    - A computed-style harness covered 7 routes × 390/800/1440 px, 170 hovers, 168 focus stops and 19 interaction steps, including the whole campaign wizard. It found no other change: the nav, mobile menu and announcement controls are identical without their `!`.
+    - The screenshot diff against the post-CQ-01 build shows each page pixel-identical above the first VIS change.
+    - Performance is unchanged (CSS is 0.1 KiB smaller).
+  - `DESIGN.md` was updated to match.
+  - Details: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-049: Phase 1C CSS and animation foundations (audit CQ-03, RES-05, CQ-05, ANI-02)**
+
+- Date: 2026-12-04
+- Decision:
+  1. **CQ-03 / RES-05:** `TargetingSection.module.css` no longer repeats its rules: 653 → 374 lines, with each selector defined once. Media overrides follow the base rules, widest to narrowest (≤1100 → ≤950 → ≤620 px), so the authored ≤950 px tablet layout now applies from 621 to 950 px. That layout is a 170 × 265 centre, 165 px cards, edge offsets of 3%, and a 620 px lab.
+  2. **CQ-05:** the seller contact modal's card rule is scoped as `:global(.mm-public) .seller-account-modal :global(.flow-modal-card)`, at (0,3,0), so it beats the shared `.mm-public .flow-modal-card` default whichever stylesheet loads last. No `!important` is used.
+  3. **ANI-02:** the `transition-mm-slide`, `transition-mm-menu-open` and `transition-mm-menu-closed` utilities transition `translate` instead of `transform`, because Tailwind v4's `translate-*` utilities set the standalone `translate` property.
+- Reason:
+  1. **Targeting section:** the duplicated base block cancelled the ≤950 px overrides, so at 621–699 px the cards overlapped the centre panel by up to 28 px.
+  2. **Seller modal:** at equal specificity, its width, colour and radius (660 px / 24 px vs 520 px / 22 px) depended on CSS chunk order.
+  3. **Motion:** the hero slide and mobile menu snapped into place instead of moving as DESIGN.md documents.
+- Status: Accepted
+- Consequence:
+  1. **Targeting section:** zero overlap at every width from 600 to 1000 px (checked pixel by pixel). Phones (≤620 px) and desktop (≥951 px) are pixel-identical. From 621 to 950 px the lab is 20 px taller, because the ≤950 px `min-height: 620px` now applies.
+  2. **Seller modal:** it is now 660 px / `#0b101b` / 24 px in either stylesheet order, on direct loads and after client-side navigation. The ad preview modal keeps the shared 520 / `#0b121e` / 22 px.
+  3. **Motion:** the browser now runs an 800 ms `translate` transition on slide change and a 720 ms one on the menu, on the shared curve. Reduced motion stays instant, and rapid interaction retargets smoothly.
+  - **Performance and evidence:** performance is unchanged.
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-050: Phase 2A accessibility and interaction foundations (audit A11Y-01, A11Y-09, A11Y-10, A11Y-06, A11Y-04, RES-07)**
+
+- Date: 2026-12-04
+- Decision:
+  1. **A11Y-01:** keyboard focus on the public site is a two-tone ring: a 2 px white outline (offset 2 px) inside a 6 px Midnight Ink band (`box-shadow`), shown on `:focus-visible` only.
+     - It lives in one low-specificity `:where()` rule at the end of `shared.css`.
+     - Form fields and date triggers keep their own Focus Pink border and ring.
+     - Gradient buttons swap their glow for the band while focused.
+     - The announcement × uses a tighter 4 px band.
+  2. **A11Y-09:** a dismissed announcement bar is `inert` and `aria-hidden`. Dismissing it from the keyboard moves focus to the nav logo.
+  3. **A11Y-10:** `html.mm-cursor-active` is set only while the custom cursor is drawn: fine pointer, motion allowed, and at least 950 px wide, all watched live.
+     - Every rule that hides the native cursor is gated on that class.
+     - The cursor script itself, including the magnetic lean, still runs at any width with a fine pointer.
+  4. **A11Y-06:**
+     - inactive hero slides are `inert` and `aria-hidden`, with carousel and slide semantics, and the current dot exposed;
+     - the three slide headlines are `<h2>`s with identical classes, and one visually hidden page `<h1>` sits outside the slides;
+     - autoplay waits while keyboard focus is inside the slides.
+  5. **A11Y-04 / RES-07:**
+     - the mobile menu follows the disclosure pattern: `aria-expanded`, `aria-controls`, a state-dependent label, focus into the menu and back, and Escape;
+     - while it is open, `main`, `footer` and the bar are inert;
+     - it closes on a route change and on crossing to desktop width, which also releases the scroll lock.
+- Reason:
+  1. **Focus ring colours:** Focus Pink, the audit's suggestion, was measured against the real background pixels around all 315 Tab stops.
+     - Alone, it fell short of 3:1 on 49 stops.
+     - Even with an ink band, it fell short on 8: the hero controls over the photo, the TELE ADs CTA over its video, and the login email field.
+     - White alone failed on 52 stops, almost all on or beside the bright gradients.
+     - White with an ink band passed every stop (lowest 4.45:1), because one of the two tones always contrasts with whatever is behind it.
+     - Both are existing site colours.
+  2. **Hero h1:** the audit proposed keeping slide 1's `<h1>`, but slide 1 is inert while slide 2 or 3 is showing. A page heading must never sit inside an inert slide.
+  3. **Magnetic lean:** an earlier draft started the whole cursor script only from 950 px and so lost the lean below that width. It was restored, and a test now covers it.
+- Status: Accepted. Both open points were confirmed in the Phase 2A review (2026-12-05): the White + Midnight Ink ring is accepted in place of the audit's Focus Pink, and the hidden `<h1>` keeps its wording ("Music Mandi. Release. Track. Get Paid.").
+- Consequence:
+  - **Rendering:** without focus, all 21 route × width screenshots are pixel-identical to Phase 1C.3. The heading change and the ARIA changes have no visual effect.
+  - **Behaviour:** 13 new e2e regression tests (`src/tests/e2e/a11y-interactions.spec.ts`).
+  - **Still pending:** hero autoplay still runs under reduced motion, with no pause control (A11Y-05, pending approval).
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-051: Phase 2B forms, modals and widgets (audit A11Y-11 to A11Y-21)**
+
+- Date: 2026-12-05
+- Decision:
+  1. **Modals:** they use one shared native modal `<dialog>` (`FlowDialog`, `showModal()`) styled as the existing `.flow-modal` overlay.
+     - Focus goes to the first field (contact) or the × (preview) and returns to the opener; Escape, the × and an overlay click close it.
+     - The page behind is inert and doesn't scroll (`overscroll-behavior: contain`, with no `overflow` lock, so the scrollbar never jumps).
+     - Because a top-layer dialog would cover the custom cursor, `CustomCursor` moves its dot and ring into the top layer (manual popovers) above any dialog that opens.
+  2. **Field errors:** `setFieldInvalid()` marks a control with `aria-invalid` and adds the field's own error message to `aria-describedby`, only while it applies.
+     - Inline errors are announced by moving focus to the field, not with `role="alert"`, so nothing is read twice.
+     - Empty required fields are still handled first by the browser's native validation.
+  3. **Focus after changes:**
+     - A confirmation heading, or the campaign builder's new step heading, takes focus (`tabIndex={-1}`, no ring, 120 px scroll margin).
+     - After a failed send, focus returns to the submit button.
+  4. **Toast:** the visual pill is `aria-hidden`, and one always-mounted polite, atomic `role="status"` region announces each toast once.
+     - It stays up for 5 s (was 2.6 s).
+     - `showToast(…, { announce: false })` shows a toast without announcing it, for messages that are already announced inline, such as the contact send failure.
+  5. **Artist search and genre search:** both use the APG list-autocomplete combobox pattern (`aria-activedescendant`), with the active option drawn in the existing hover style, and a visually hidden polite status.
+     - The genre picker returns focus to the neighbouring chip or badge after an add or remove.
+     - Enter in the genre search never submits the form.
+  6. **Date picker:** it follows the APG date picker dialog.
+     - A grid with full-date day names, roving focus and the arrow, Home/End and PageUp/PageDown keys.
+     - Days before the minimum are `aria-disabled` but still focusable, and focus returns to the trigger.
+  7. **Campaign chips:** one-choice groups are APG radio groups (one Tab stop, arrow keys); multi-choice groups are checkbox groups. Each is named by its visible label.
+  8. **Age range:** the keyboard focus ring is drawn on the focused thumb, in DEC-050's tones, because both thumbs share one track.
+- Reason:
+  - Each closes an audit acceptance criterion with the established pattern, without changing any visual.
+  - Every route, wizard step, modal and widget was compared pixel by pixel with the Phase 2A build, as a mouse user sees them.
+  - The cursor re-stacking keeps the custom cursor (A11Y-10, DEC-050) intact over modals.
+  - Removing the overflow lock avoids a scrollbar jump.
+- Status: Accepted
+- Consequence:
+  - All 21 route × width screenshots are pixel-identical to Phase 2A.
+  - Two visible behaviour changes, both for keyboard and focus users:
+    1. on phones, Continue scrolls the new step's heading into view;
+    2. a mouse-opened date picker moves focus to the selected day (no ring), which can bring the popup into view.
+  - 24 e2e and 6 unit regression tests were added.
+  - Still to confirm with a real screen reader: the budget slider's spoken value (`aria-valuetext`), which this Chromium build's DevTools accessibility tree doesn't show for any slider.
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-052: Phase 2C contrast, motion controls, the TELE ADs login and the remaining accessibility items (audit A11Y-02, A11Y-03, A11Y-05, A11Y-07, A11Y-08, A11Y-22 to A11Y-28)**
+
+- Date: 2026-12-05
+- Decision:
+  1. **Text on the brand gradient is Button Ink (#090d18).** This is the light button's existing text colour, now also a theme token (`text-mm-button-ink`). It is used for:
+     - gradient buttons (`.btn.fill`, the nav call to action);
+     - the announcement bar (text, "Watch →" and ×);
+     - the closing section (headline, copy, and the outline button's text and border);
+     - the active Nine Systems card, the "100+ Platforms" chip, the DSP badge, the selected targeting chip, the selected date, and the campaign stepper and section numbers.
+
+     The gradients and layouts are unchanged.
+
+  2. **Secondary text and dots:**
+     - The footer's bottom row moves from Faint Gray to Muted Gray. Faint Gray had no other use and is removed from DESIGN.md.
+     - The inactive hero dots move from #555 to Muted Gray (`--color-mm-dot`), with a 1 px Midnight Ink edge. From 800 px up the dots sit over the photos, where no single grey reaches 3:1 on every slide: #555 fails in five of six slide and width views, and Muted Gray in four. The edge works like the focus ring's two tones: the dot is always 7.5:1 against what touches it.
+     - Inactive Nine Systems cards keep their 50% opacity, and their text is white.
+  3. **One motion setting:** motion is reduced when the system asks for it (`prefers-reduced-motion`) or when the visitor picks "Pause motion" in the footer.
+     - The choice is kept in `localStorage` (`mmMotionPaused`).
+     - An inline script sets `data-motion="paused"` on `.mm-public` before first paint, and CSS pauses every looping animation in place.
+     - Entrance reveals are transitions, not loops, so no content is left hidden.
+     - Script-driven motion reads the same setting through `useReducedMotion()` (`src/lib/motionPreference.ts`), which reacts live.
+     - The footer button is not shown when the system setting is already on, since it would do nothing there.
+  4. **Hero carousel:** a round pause/play button, in the existing arrow style, sits between the dots and "next".
+     - Rotation also holds while the pointer is over the hero or keyboard focus is inside it.
+     - Under reduced motion the hero starts paused, on the posters, and loads no video.
+     - The slide region is `aria-live="off"` while rotating and `polite` otherwise (the APG carousel pattern).
+  5. **Videos:** each autoplaying `LazyVideo` has a round pause/play button in its bottom-right corner, named after its video. Under reduced motion a video neither starts nor downloads.
+  6. **TELE ADs login:** `/tele-ads/login` redirects (307) to `/tele-ads` while `TELE_ADS_LOGIN_ENABLED` (`src/lib/features.ts`) is `false`.
+     - The page and `LoginForm` are kept as they are, behind the flag. No authentication was added.
+     - Nothing in the site links to the route, and there is no sitemap entry.
+  7. **Page structure:**
+     - A "Skip to content" link (the light button, hidden until focused) is the first Tab stop on every route and targets `<main id="main">`.
+     - The two navigation landmarks are named "Primary" and "Footer".
+     - Tab titles follow "Page · Music Mandi"; the home page keeps its full title.
+     - The mock dashboard is one image, "Preview of the Music Mandi dashboard".
+  8. **Names read once:** marquee and runway copies and the reversed DSP row are `aria-hidden`; logos beside their own name have empty `alt`; decorative glyphs are hidden.
+  9. **FAQ:** closed answers are `inert`. Answers open as a grid row from `0fr` to `1fr` on the same 0.55 s curve, so they are never cut off at a fixed height.
+  10. **Campaign builder:**
+      - The stepper is an ordered list, with `aria-current="step"` on the active step.
+      - "Campaign name" and "Audio ad" get the required asterisk the other required fields already show.
+      - After a file is chosen, focus moves to "Replace".
+      - The city picker is a combobox that opens a labelled dialog of grouped cities.
+      - The audience estimate is announced politely.
+- Reason:
+  - Button Ink is already in the palette as text on a bright fill. It passes 4.5:1 at every point of each gradient, which white does not, and it changes only the text colour.
+  - One setting shared by CSS and script gives one source of truth that survives reloads. Pausing loops in place keeps their look.
+  - The login can't sign anyone in. A redirect takes it out of reach while keeping the code; `noindex` alone would still leave it reachable.
+- Status: Accepted (implemented as directed in the Phase 2C brief)
+- Consequence:
+  - **Visible changes:**
+    - dark text on the gradient;
+    - a lighter footer row, and lighter hero dots with a thin dark edge;
+    - the hero pause button and the video buttons;
+    - the footer's "Pause motion" (36 px taller at 390 px);
+    - asterisks on two campaign labels;
+    - the skip link, while it has focus.
+  - **Pixel-identical:** the heading, list and FAQ structure changes.
+  - 11 e2e tests were added and 3 earlier tests updated.
+  - **Left for a design decision:**
+    - field borders at 1.46:1 (SC 1.4.11);
+    - "A Music Mandi Product" over the TELE ADs hero video at 390 and 800 px (3.96–4.18:1).
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-053: Approved decisions for the remaining decision items (audit VIS-04, RES-06, ANI-05, CQ-08, CQ-04, RES-10 and the small-phone targeting layout)**
+
+- Date: 2026-12-05
+- Decision (approved in review, recorded as given):
+  1. **VIS-04, heading weights:** keep the existing weights. Inner-page headlines stay at 400; home and About headlines stay at 700. DESIGN.md records this as intentional, not as an inconsistency.
+  2. **RES-06, side padding:** standardise horizontal content alignment on the existing `spacing.gutter` token (`clamp(18px, 2.5vw, 42px)`). Intentional full-bleed sections stay full-bleed.
+  3. **ANI-05, Fair Rights orbit ring:** keep the current appearance, without the ring. The unused ring token is removed and the historical documentation (DEC-030, DESIGN.md) corrected during the animation phase.
+  4. **CQ-08, dead code:** remove the unreachable `SampleAdInline` implementation and its dead state and CSS during the code-quality phase. No new audio player is built.
+  5. **Small-phone targeting layout:** keep its staggered design, but remove the overlaps that cover content.
+  6. **RES-10, Contact:** use the shared inner-page top offset instead of its own duplicated top padding.
+  7. **CQ-04, breakpoints:** the Music Mandi breakpoints (620 / 950 / 1180px) are the canonical system for shared responsive behaviour. Component-specific breakpoints that are genuinely needed are kept and documented.
+- Reason: These were the outstanding decision-needed items in `docs/FRONTEND_AUDIT.md`. Each choice preserves the live design and avoids new values.
+- Status: Accepted
+- Consequence:
+  - VIS-04, RES-06, RES-10, CQ-04 and the targeting fix are implemented in Phase 3 (DEC-054).
+  - ANI-05 and CQ-08 stay open until their phases.
+
+**DEC-054: Phase 3 responsive layout and the Phase 2C follow-ups (audit RES-01 to RES-10, CQ-04, VIS-04)**
+
+- Date: 2026-12-05
+- Decision:
+  1. **One inner-page top offset:** `--mm-page-top` (106px, 92px below 620px), in `public-base.css`.
+     - PageShell uses it, and Submit Music is now wrapped in PageShell like its siblings (RES-02).
+     - Contact drops its own 116px on top of it (RES-10).
+     - The campaign builder stays full-bleed, so its glow still runs behind the nav, and starts 16px below the offset because it has no hero above its heading (RES-03).
+     - Offsets stay static, sized for the bar being shown, so dismissing the bar never shifts content.
+  2. **One side edge:** the nav, footer, every home section and the campaign builder use the gutter (`clamp(18px, 2.5vw, 42px)`) at every width (RES-06). Card interiors and full-bleed backgrounds are unchanged.
+  3. **Breakpoints (CQ-04):**
+     - Module media queries are written `max-width: 619.98px` / `949.98px`, so they switch with Tailwind's `max-mm-*` variants and the JavaScript queries; LazyVideo's mobile source uses the same.
+     - Stray 600, 650, 700 and 1000px queries moved to the site breakpoint with the same intent.
+     - Field rows and dialog forms collapse at 620px; the builder's summary sidebar at 950px.
+     - The home FAQ goes two-column at 950px, like `/tele-ads`.
+     - Kept and documented: the 1100px targeting-lab step, and Tailwind's sm/md/lg/xl inside Tailwind-era components.
+  4. **Overflow (RES-01):** `overflow-x: clip` on the One Platform section. The tilt, perspective and badges are unchanged.
+  5. **About story (RES-04):**
+     - Dimmed paragraphs are at 60% opacity (75% for the gradient pull quote) with no blur, and the nudge is 12px, inside the gutter.
+     - It transitions only opacity and translate.
+     - Nothing is dimmed until the observer picks a paragraph, so it reads in full without JavaScript.
+  6. **Modals (RES-08):**
+     - The ad preview is one column below 620px.
+     - A dialog card that is taller than the screen starts at the top and scrolls (auto margins), instead of being centred off-screen.
+     - The native dialog and the CQ-05 selector are unchanged.
+  7. **Tap areas (RES-09):** transparent pseudo-elements, with the glyphs unchanged.
+     - The menu button is 45×44px; the announcement × is 44px wide, running from the screen edge to the screen top (39–41px tall).
+     - The genre and city badge removers are 24×24px, and the age-range thumbs 24×24px (drawn as the same 16px thumb).
+     - The budget slider's box is 24px tall.
+     - The nav logo link now hugs its logo and name, so blank nav space is no longer a home link and nothing sits under the menu button's tap area.
+  8. **Targeting lab, small phones:** cards narrow to `min(150px, 50% − 12px)`, and the Age card sits 10px higher. The stagger is kept and nothing overlaps.
+  9. **Field boundaries:** one colour, `--mm-field-border` = #62748e (slate-500), for every text field, select, the genre search and the date trigger. It is 3.8:1 or better on every form surface.
+  10. **TELE ADs hero:** a soft Midnight Ink scrim local to the copy block (80% at its left edge, fading past the text). It is not the full-width shade removed in af46d55.
+  11. **Campaign confirmation:** "Go to Dashboard" (a 404) becomes "Back to TELE ADs" (`/tele-ads`). No dashboard or sign-in was added.
+  12. **VIS-04:** no code change. Inner-page headlines are recorded as 400 by design.
+- Reason: Each change is the audit's recommendation or the approved decision, measured before and after against the frozen Phase 2C build. Shared values (offset, gutter, breakpoints, field border) live in one variable each, so they can't drift again.
+- Status: Accepted
+- Consequence:
+  - **Visible changes:**
+    - Contact sits higher;
+    - Submit Music and the campaign builder clear the nav;
+    - phone side margins are 18px everywhere (were 16 or 24);
+    - field borders are stronger;
+    - the TELE ADs hero copy has a local scrim;
+    - the About story is easier to read;
+    - between 620 and 650px, between 620 and 700px and between 900 and 1000px, some layouts now switch at the site breakpoints;
+    - the home FAQ stacks between 768 and 949px.
+  - The 2C dot edge, focus rings, dialogs and motion controls are unchanged.
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-055: Phases 4 and 5, animation and performance optimization (audit ANI-01, ANI-03 to ANI-07, PERF-01 to PERF-04, PERF-06 to PERF-10)**
+
+- Date: 2026-12-05
+- Decision:
+  1. **Loops:** loops animate only `transform` and `opacity`, and every section with loops pauses off-screen, pseudo-elements included. No new animation library is used.
+  2. **Motion setting:** script-driven motion (the dashboard tilt, scripted scrolls, Lenis) follows the shared motion setting (the OS setting or "Pause motion") and reacts to a change without a reload.
+  3. **Magnetic lean:** it moves the button with `translate`, so it adds to the hover lift. It stays active at every width with a mouse, as DEC-050 decided, rather than gating at 950px as the audit suggested.
+  4. **Pre-paint script:** a server-safe inline script on the public wrapper sets `data-motion`, `data-ann` and `data-js` before first paint.
+     - Scroll reveals start hidden only under `data-js`, which is dropped after 8 s without hydration.
+     - The About hero uses a CSS entrance instead of `Reveal`.
+  5. **Hero video:**
+     - It waits for `load` and for the hero to be on screen, and the next slide's video mounts 2 s before its turn.
+     - The posters mount after `load`.
+     - Only Save-Data and 2G skip video. Chrome reports slow 4G as "3g", and those visitors keep the video.
+     - Each video starts on its own (cached) poster, so its first frame doesn't count as a new LCP.
+  6. **Section videos:** a `<picture>` poster with a phone source, the video after `load`, and play only while on screen.
+  7. **Static assets:** logos are requested at their drawn size. Unused files are removed after a repo-wide reference check. `/images` and `/silderlogo` get a one-day cache with background revalidation, not `immutable`, because their names aren't versioned.
+  8. **Fonts:** Geist moves from the root layout to `src/lib/dashboardFonts.ts`, for a future dashboard layout to import. The shadcn base layer is left global, because scoping it could recolour borders.
+  9. **Kept as designed:** the About equaliser's stagger. It costs a light per-frame style update while on screen, a known trade-off.
+- Reason: Each change is the audit's recommendation, or the smallest equivalent that keeps the design, measured against the frozen Phase 3 build.
+- Status: Accepted
+- Consequence:
+  - Slow-4G LCP at `load` + 6 s: `/` 4.19 → 1.69 s, `/about` 3.38 → 1.63 s, `/tele-ads` 1.63 → 1.58 s.
+  - About off-screen idle: 0 layouts (was 240 in 4 s).
+  - JS −4.5 KiB per route. CLS 0.
+  - Details and evidence: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-056: Phase 6, visual consistency and code quality (audit VIS-05 to VIS-10, CQ-06, CQ-07, CQ-08)**
+
+- Date: 2026-12-05
+- Decision:
+  1. **Nav over bright bands (VIS-05):** the compact nav stays clear glass everywhere except over the two bright bands, the Tamasha yellow section and the closing gradient. Each band carries `data-nav-bright`. While one is under the nav, the nav takes its own resting tint (Midnight Ink at 50%); no new colour or effect is added. One IntersectionObserver watches a strip from the top of the window to the shared page offset (`--mm-page-top`). The strip is rebuilt when the window height changes.
+  2. **Contact fields (VIS-06):** Contact renders the shared marketing `.field` (label above its control, the shared red `RequiredMark`), so its labels, inputs and focus compute exactly as Submit Music's. The campaign builder's denser `.seller-field` stays deliberately different (TELE Black, 11px radius, 12px padding, 12px/800 label, 8% focus ring); only its focus border moves to Focus Pink.
+  3. **Small fixes (VIS-07 to VIS-10):**
+     - VIS-07: a non-breaking space before "Watch →", and the link doesn't wrap.
+     - VIS-08: `tracking-tighter` on the One Platform headline.
+     - VIS-09: the brand gradient with Button Ink on the "Royalties / Auditable" badge.
+     - VIS-10: the closing disc is a little smaller and closer to the corner, `clamp(90px, 11vw, 180px)` at 4%/4% (was 14vw at 10%/6%). It keeps its spin.
+  4. **One block per selector (CQ-06):** each `shared.css` selector is merged into one block holding the values that already won. All `!important` are removed from `shared.css` (14) and `tele-ads/page.module.css` (23); in both files source order and specificity already decided the winner. The FAQ module is merged the same way.
+  5. **Tokens by role (CQ-07):** near-duplicate values are mapped to the existing DESIGN.md tokens by role. No new token and no rename.
+     - **Pinks:** Kicker (#ff568b), TELE (#ff5d90), Focus (#ff4b83) and Error (#ff708f). Error Pink is the one error colour for text and the invalid border, replacing #ff4f73, #ff7d9e and `rose-400`.
+     - **Gradients:** every brand gradient uses the brand variables.
+     - **Surfaces and grays:** surfaces within one or two units of each other share one value. Grays within a few units of a token take the token (Helper, Label, Hero Copy).
+     - **Hairlines:** white at 7–9% becomes the 10% Hairline; the 13% chip border becomes 12%.
+     - **Radii and motion:** off-scale card radii move to the scale (16/17 → 18, 25/26/28/30 → 24, 12 → 14 on inset cards, 22 → 24 on the Contact form card). Chip and toast transitions use `--mm-ease`.
+  6. **Kept as intentional variations** (recorded in DESIGN.md):
+     - the 42px TELE ADs phone silhouette and the chat bubble's 5px tail;
+     - the 2px slider track;
+     - the documented 7px option rows, 8px day cells, 12px date-picker menu and 20px campaign-builder sections;
+     - left for a design decision (TBD): the warm #cfcac0 FAQ answer and the warm `stone-300` home TELE ADs paragraph, where other paragraphs use cool slate grays;
+     - text fields keep `:focus` (a field shows focus on click too); controls use `:focus-visible`;
+     - the font-size scale, which CQ-07 did not cover.
+  7. **Dead code (CQ-08, per DEC-053):** removed
+     - `SampleAdInline` with its context state (`sampleVisible`, `showSample`) and CSS;
+     - the nine unused `--mm-*` variables (`--mm-lime` stays, as the selection colour);
+     - the dead selectors in the Contact, SellerContactModal, MultiSelectField and TELE ADs modules (including the removed video shade);
+     - the three class references with no rule.
+
+     **`MultiSelectField` is kept, unimported, as the request asked to preserve what future dashboards may need; whether dashboards need it is TBD.**
+- Reason: Each change is the audit's recommendation, or the smallest equivalent that keeps the Music Mandi design, verified against the frozen Phase 4/5 build.
+- Status: Accepted
+- Consequence:
+  - Computed-style diff on every route at 390/800/1440 px, plus hover, focus and builder states: no change outside the listed token, radius and VIS changes.
+  - Design-system advisories 140 (audit) → 83.
+  - Shipped CSS −4.9 KB raw (−1.0 KB gzip).
+  - Details: `docs/FRONTEND_FIX_PROGRESS.md`.
+
+**DEC-057: Phases 7 and 8, final audit and release preparation**
+
+- Date: 2026-12-05
+- Decision:
+  1. **Kept by decision (approved for this batch):**
+     - the warm FAQ answer (#cfcac0) and the warm home TELE ADs paragraph (`stone-300`);
+     - `MultiSelectField`, unimported, for possible dashboard use;
+     - the staggered About equaliser and the hero autoplay;
+     - the intentional component-specific styling differences (for example the campaign builder's denser fields).
+  2. **Three P3 defects found in the independent final audit, fixed without visual redesign:**
+     - **NEW-01:** the announcement message is one inline run, so "NEW." and the sentence wrap together on small phones. The full stop used to float as its own flex item.
+     - **NEW-02:** on phones, the "100+ Platforms / Worldwide" badge sits 12 px higher (`top-5`), clear of the dashboard greeting it clipped from 320 to 430 px.
+     - **NEW-03:** the hero slides are `<div role="group" aria-roledescription="slide">`, the APG carousel pattern; ARIA in HTML doesn't allow that role on `<article>`.
+  3. **Accepted bounds, unchanged:**
+     - the 8 px hero dots, which pass target size through the previous/next controls;
+     - the announcement × tap area, 44 px wide and 39–41 px tall, capped by the screen top and the nav below.
+  4. **Pending explicit approval:** INFRA-01 (CI) and FUNC-01 (campaign date defaults).
+- Reason: The final audit fixes only confirmed defects; the rest of the 73 issues re-verified on the final build without regressions.
+- Status: Accepted
+- Consequence:
+  - Audit health score 11/20 → 18/20.
+  - Details, the 73-issue verification, performance, test results, manual checks and the deployment checklist are in `docs/FRONTEND_FINAL_AUDIT.md`.
+
+**DEC-058: Decorative videos autoplay regardless of the OS reduced-motion setting**
+
+- Date: 2026-12-06
+- Decision: The hero carousel (rotation and videos) and every `LazyVideo` autoplay, muted and looping, even when the OS asks for reduced motion. Only the footer's "Pause motion" (now always shown) or a video's own pause button stops them. GSAP and CSS animations still follow the OS setting and "Pause motion" (`useReducedMotion()`); videos follow `useMotionPaused()` only.
+- Reason: Owner's request: Windows with "Animation effects" off made every video start paused behind a Play button. The pause controls keep WCAG 2.2.2 (Pause, Stop, Hide) satisfied.
+- Status: Accepted
+- Consequence: Supersedes the reduced-motion part of the A11Y-07 video behaviour.

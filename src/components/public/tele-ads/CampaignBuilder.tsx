@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { scrollBehavior } from "@/lib/motionPreference";
+import RequiredMark from "@/components/public/RequiredMark";
 import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_LABEL,
@@ -27,6 +29,7 @@ import AdPreviewModal from "./AdPreviewModal";
 import CampaignConfirmation from "./CampaignConfirmation";
 import DatePickerField from "./DatePickerField";
 import CityPickerField from "./CityPickerField";
+import { CheckboxChips, RadioChips } from "./ChoiceChips";
 import styles from "./CampaignBuilder.module.css";
 
 const OBJECTIVES = [
@@ -79,6 +82,13 @@ export default function CampaignBuilder() {
   const audioFileRef = useRef<HTMLInputElement>(null);
   const audioBoxRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const replaceRef = useRef<HTMLButtonElement>(null);
+  const focusReplaceRef = useRef(false);
+  useEffect(() => {
+    if (!focusReplaceRef.current || !audioFile) return;
+    focusReplaceRef.current = false;
+    replaceRef.current?.focus();
+  }, [audioFile]);
 
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
@@ -177,7 +187,7 @@ export default function CampaignBuilder() {
         : "Please upload your audio ad to continue.",
     );
     audioBoxRef.current?.scrollIntoView({
-      behavior: "smooth",
+      behavior: scrollBehavior(),
       block: "center",
     });
     return false;
@@ -186,6 +196,18 @@ export default function CampaignBuilder() {
   const goBack = () => {
     setStep((s) => Math.max(0, s - 1));
   };
+
+  // Only the active step is mounted, so the Continue/Back button that was
+  // just pressed is gone after a step change. Move focus to the new step's
+  // heading, which a screen reader then announces (A11Y-15). Comparing with
+  // the previous step skips the first render (and React's development
+  // double-mount); it also covers "Create Another Campaign".
+  const previousStepRef = useRef(step);
+  useEffect(() => {
+    if (previousStepRef.current === step) return;
+    previousStepRef.current = step;
+    formRef.current?.querySelector<HTMLElement>("section h2")?.focus();
+  }, [step]);
 
   // Live estimate math, ported exactly from the source's `render()`, extended
   // with a range-width factor so narrowing the age *max* (not just raising
@@ -236,6 +258,12 @@ export default function CampaignBuilder() {
     step,
     audioFile,
   ]);
+
+  // The budget slider's position, in the current budget mode.
+  const budgetSliderValue =
+    budgetMode === "daily"
+      ? Math.min(500000, Math.round(campaign.budget / days))
+      : Math.min(2000000, campaign.budget);
 
   const ageLabel =
     campaign.ageMax >= AGE_MAX
@@ -293,6 +321,9 @@ export default function CampaignBuilder() {
     setAudioError("");
     setCampaign((prev) => ({ ...prev, audio: true, audioName: file.name }));
     setAudioFile(file);
+    // "Choose file" is replaced by the file's name and "Replace": keep focus
+    // on the upload instead of losing it to <body> (A11Y-27).
+    focusReplaceRef.current = true;
   };
 
   const onFormSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -401,29 +432,38 @@ export default function CampaignBuilder() {
 
         <div className={styles["seller-grid"]}>
           <form id="sellerCampaignForm" ref={formRef} onSubmit={onFormSubmit}>
-            <div className={styles["seller-stepper-nav"]}>
+            {/* An ordered list of the steps, with the current one marked
+                (A11Y-27). Later steps stay disabled until reached. */}
+            <ol
+              className={styles["seller-stepper-nav"]}
+              aria-label="Campaign steps"
+            >
               {STEPS.map((label, i) => (
-                <button
-                  type="button"
-                  key={label}
-                  className={cn(
-                    styles["seller-stepper-dot"],
-                    i === step
-                      ? styles.active
-                      : i < step
-                        ? styles.done
-                        : undefined,
-                  )}
-                  onClick={() => i < step && setStep(i)}
-                  disabled={i > step}
-                >
-                  <span className={styles["seller-stepper-num"]}>{i + 1}</span>
-                  <span className={styles["seller-stepper-label"]}>
-                    {label}
-                  </span>
-                </button>
+                <li key={label} className={styles["seller-stepper-item"]}>
+                  <button
+                    type="button"
+                    aria-current={i === step ? "step" : undefined}
+                    className={cn(
+                      styles["seller-stepper-dot"],
+                      i === step
+                        ? styles.active
+                        : i < step
+                          ? styles.done
+                          : undefined,
+                    )}
+                    onClick={() => i < step && setStep(i)}
+                    disabled={i > step}
+                  >
+                    <span className={styles["seller-stepper-num"]}>
+                      {i + 1}
+                    </span>
+                    <span className={styles["seller-stepper-label"]}>
+                      {label}
+                    </span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ol>
 
             {/* Section 1 — Campaign setup */}
             {step === 0 && (
@@ -431,13 +471,16 @@ export default function CampaignBuilder() {
                 <div className={styles["seller-section-head"]}>
                   <div className={styles["seller-num"]}>1</div>
                   <div>
-                    <h2>Campaign setup</h2>
+                    <h2 tabIndex={-1}>Campaign setup</h2>
                     <p>Give the campaign a name, objective, and timeframe.</p>
                   </div>
                 </div>
                 <div className={styles["seller-stack"]}>
                   <div className="seller-field">
-                    <label htmlFor="sellerName">Campaign name</label>
+                    <label htmlFor="sellerName">
+                      Campaign name
+                      <RequiredMark />
+                    </label>
                     <input
                       id="sellerName"
                       value={campaign.name}
@@ -448,27 +491,19 @@ export default function CampaignBuilder() {
                     />
                   </div>
                   <div>
-                    <span className="seller-label">
+                    <span className="seller-label" id="sellerObjectivesLabel">
                       What do you want to achieve?
                     </span>
-                    <div
-                      className={styles["seller-chips"]}
+                    <RadioChips
                       id="sellerObjectives"
-                    >
-                      {OBJECTIVES.map((o) => (
-                        <button
-                          key={o}
-                          type="button"
-                          className={cn(
-                            styles["seller-chip"],
-                            campaign.objective === o && styles.selected,
-                          )}
-                          onClick={() => update("objective", o)}
-                        >
-                          {o}
-                        </button>
-                      ))}
-                    </div>
+                      labelledBy="sellerObjectivesLabel"
+                      className={styles["seller-chips"]}
+                      chipClassName={styles["seller-chip"]}
+                      selectedClassName={styles.selected}
+                      options={OBJECTIVES.map((o) => ({ value: o, label: o }))}
+                      value={campaign.objective}
+                      onChange={(o) => update("objective", o)}
+                    />
                   </div>
                   <div className={styles["seller-row"]}>
                     <DatePickerField
@@ -503,8 +538,8 @@ export default function CampaignBuilder() {
                         </select>
                       </div>
                       <div className="seller-field">
-                        <label>Schedule</label>
-                        <select defaultValue="All day">
+                        <label htmlFor="sellerSchedule">Schedule</label>
+                        <select id="sellerSchedule" defaultValue="All day">
                           <option>All day</option>
                           <option>Business hours</option>
                           <option>Custom</option>
@@ -530,38 +565,28 @@ export default function CampaignBuilder() {
                 <div className={styles["seller-section-head"]}>
                   <div className={styles["seller-num"]}>2</div>
                   <div>
-                    <h2>Set your budget</h2>
+                    <h2 tabIndex={-1}>Set your budget</h2>
                     <p>
                       See the impact of spend before you configure the rest.
                     </p>
                   </div>
                 </div>
                 <div className={styles["seller-stack"]}>
-                  <div className={styles["seller-chips"]}>
-                    <button
-                      type="button"
-                      className={cn(
-                        styles["seller-chip"],
-                        budgetMode === "total" && styles.selected,
-                      )}
-                      onClick={() => switchBudgetMode("total")}
-                    >
-                      Total budget
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(
-                        styles["seller-chip"],
-                        budgetMode === "daily" && styles.selected,
-                      )}
-                      onClick={() => switchBudgetMode("daily")}
-                    >
-                      Daily budget
-                    </button>
-                  </div>
+                  <RadioChips
+                    label="Budget type"
+                    className={styles["seller-chips"]}
+                    chipClassName={styles["seller-chip"]}
+                    selectedClassName={styles.selected}
+                    options={[
+                      { value: "total", label: "Total budget" },
+                      { value: "daily", label: "Daily budget" },
+                    ]}
+                    value={budgetMode}
+                    onChange={switchBudgetMode}
+                  />
                   <div>
                     <div className={styles["seller-budget-line"]}>
-                      <span>
+                      <span id="sellerBudgetLabel">
                         {budgetMode === "daily" ? "Daily budget" : "Budget"}
                       </span>
                       <span id="sellerBudgetText">
@@ -574,14 +599,16 @@ export default function CampaignBuilder() {
                       className={styles["seller-range"]}
                       id="sellerBudgetRange"
                       type="range"
+                      aria-labelledby="sellerBudgetLabel"
+                      aria-valuetext={
+                        budgetMode === "daily"
+                          ? `${formatPKR(budgetSliderValue)} per day`
+                          : formatPKR(budgetSliderValue)
+                      }
                       min={budgetMode === "daily" ? 5000 : 100000}
                       max={budgetMode === "daily" ? 500000 : 2000000}
                       step={budgetMode === "daily" ? 5000 : 50000}
-                      value={
-                        budgetMode === "daily"
-                          ? Math.min(500000, Math.round(campaign.budget / days))
-                          : Math.min(2000000, campaign.budget)
-                      }
+                      value={budgetSliderValue}
                       onChange={(e) => onBudgetSliderChange(e.target.value)}
                     />
                   </div>
@@ -604,7 +631,7 @@ export default function CampaignBuilder() {
                   </div>
                   <div
                     id="sellerBudgetSummary"
-                    style={{ color: "#929bab", fontSize: 12 }}
+                    style={{ color: "#8e98a8", fontSize: 12 }}
                   >
                     {formatPKR(campaign.budget)} over {days} days, about{" "}
                     {formatPKR(campaign.budget / days)} per day
@@ -627,7 +654,7 @@ export default function CampaignBuilder() {
                 <div className={styles["seller-section-head"]}>
                   <div className={styles["seller-num"]}>3</div>
                   <div>
-                    <h2>Choose your audience</h2>
+                    <h2 tabIndex={-1}>Choose your audience</h2>
                     <p>
                       Keep the core targeting decisions visible and the advanced
                       options tucked away.
@@ -636,32 +663,22 @@ export default function CampaignBuilder() {
                 </div>
                 <div className={styles["seller-stack"]}>
                   <div>
-                    <span className="seller-label">Location</span>
-                    <div
-                      className={styles["seller-chips"]}
+                    <span className="seller-label" id="sellerLocationsLabel">
+                      Location
+                    </span>
+                    <RadioChips
                       id="sellerLocations"
-                    >
-                      <button
-                        type="button"
-                        className={cn(
-                          styles["seller-chip"],
-                          campaign.location === "Pakistan" && styles.selected,
-                        )}
-                        onClick={() => update("location", "Pakistan")}
-                      >
-                        Pakistan
-                      </button>
-                      <button
-                        type="button"
-                        className={cn(
-                          styles["seller-chip"],
-                          campaign.location === "Cities" && styles.selected,
-                        )}
-                        onClick={() => update("location", "Cities")}
-                      >
-                        Choose locations
-                      </button>
-                    </div>
+                      labelledBy="sellerLocationsLabel"
+                      className={styles["seller-chips"]}
+                      chipClassName={styles["seller-chip"]}
+                      selectedClassName={styles.selected}
+                      options={[
+                        { value: "Pakistan", label: "Pakistan" },
+                        { value: "Cities", label: "Choose locations" },
+                      ]}
+                      value={campaign.location}
+                      onChange={(location) => update("location", location)}
+                    />
                   </div>
                   {campaign.location === "Cities" ? (
                     <CityPickerField
@@ -706,6 +723,11 @@ export default function CampaignBuilder() {
                         max={AGE_MAX}
                         value={campaign.ageMax}
                         aria-label="Maximum age"
+                        aria-valuetext={
+                          campaign.ageMax >= AGE_MAX
+                            ? `${AGE_MAX} or older`
+                            : String(campaign.ageMax)
+                        }
                         onChange={(e) =>
                           update(
                             "ageMax",
@@ -716,43 +738,34 @@ export default function CampaignBuilder() {
                     </div>
                   </div>
                   <div>
-                    <span className="seller-label">Gender</span>
-                    <div className={styles["seller-chips"]} id="sellerGender">
-                      {GENDERS.map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          className={cn(
-                            styles["seller-chip"],
-                            campaign.gender === g && styles.selected,
-                          )}
-                          onClick={() => update("gender", g)}
-                        >
-                          {g}
-                        </button>
-                      ))}
-                    </div>
+                    <span className="seller-label" id="sellerGenderLabel">
+                      Gender
+                    </span>
+                    <RadioChips
+                      id="sellerGender"
+                      labelledBy="sellerGenderLabel"
+                      className={styles["seller-chips"]}
+                      chipClassName={styles["seller-chip"]}
+                      selectedClassName={styles.selected}
+                      options={GENDERS.map((g) => ({ value: g, label: g }))}
+                      value={campaign.gender}
+                      onChange={(g) => update("gender", g)}
+                    />
                   </div>
                   <details>
-                    <summary>Advanced targeting</summary>
-                    <div
+                    <summary id="sellerAdvancedLabel">
+                      Advanced targeting
+                    </summary>
+                    <CheckboxChips
+                      labelledBy="sellerAdvancedLabel"
                       className={styles["seller-chips"]}
                       style={{ marginTop: 12 }}
-                    >
-                      {ADVANCED_TARGETING_CHIPS.map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          className={cn(
-                            styles["seller-chip"],
-                            advancedTargeting.includes(chip) && styles.selected,
-                          )}
-                          onClick={() => toggleAdvancedChip(chip)}
-                        >
-                          {chip}
-                        </button>
-                      ))}
-                    </div>
+                      chipClassName={styles["seller-chip"]}
+                      selectedClassName={styles.selected}
+                      options={ADVANCED_TARGETING_CHIPS}
+                      selected={advancedTargeting}
+                      onToggle={toggleAdvancedChip}
+                    />
                   </details>
                 </div>
                 <div className={styles["seller-step-actions"]}>
@@ -772,7 +785,7 @@ export default function CampaignBuilder() {
                 <div className={styles["seller-section-head"]}>
                   <div className={styles["seller-num"]}>4</div>
                   <div>
-                    <h2>Add your ad</h2>
+                    <h2 tabIndex={-1}>Add your ad</h2>
                     <p>
                       Upload the audio, choose its language, then build the SMS
                       &amp; WhatsApp follow up.
@@ -781,12 +794,15 @@ export default function CampaignBuilder() {
                 </div>
                 <div className={styles["seller-stack"]}>
                   <div>
-                    <span className="seller-label">Audio ad</span>
+                    <span className="seller-label" id="sellerAudioLabel">
+                      Audio ad
+                      <RequiredMark />
+                    </span>
                     <div className={styles["seller-upload"]} ref={audioBoxRef}>
                       {!campaign.audio ? (
                         <div id="sellerUploadIdle">
-                          <b>Upload your audio ad</b>
-                          <p>
+                          <b id="sellerUploadTitle">Upload your audio ad</b>
+                          <p id="sellerUploadFormats">
                             MP3 or WAV, short form audio spot, up to{" "}
                             {MAX_UPLOAD_LABEL}
                           </p>
@@ -794,6 +810,12 @@ export default function CampaignBuilder() {
                             type="button"
                             className="btn"
                             onClick={() => audioFileRef.current?.click()}
+                            // Says what the file is for, and any error.
+                            aria-describedby={
+                              audioError
+                                ? "sellerAudioError sellerUploadTitle sellerUploadFormats"
+                                : "sellerUploadTitle sellerUploadFormats"
+                            }
                           >
                             Choose file
                           </button>
@@ -811,10 +833,7 @@ export default function CampaignBuilder() {
                           {audioUrl ? (
                             <audio controls src={audioUrl} />
                           ) : (
-                            <p
-                              className="helper"
-                              style={{ textAlign: "center" }}
-                            >
+                            <p style={{ textAlign: "center" }}>
                               Re-upload the file to preview playback.
                             </p>
                           )}
@@ -830,6 +849,12 @@ export default function CampaignBuilder() {
                               type="button"
                               className="btn"
                               onClick={() => audioFileRef.current?.click()}
+                              ref={replaceRef}
+                              aria-describedby={
+                                audioError
+                                  ? "sellerAudioError sellerAudioName"
+                                  : "sellerAudioName"
+                              }
                             >
                               Replace
                             </button>
@@ -838,7 +863,11 @@ export default function CampaignBuilder() {
                       )}
                     </div>
                     {audioError ? (
-                      <p role="alert" className="mt-2! text-sm! text-rose-400!">
+                      <p
+                        id="sellerAudioError"
+                        role="alert"
+                        className="mt-2! text-sm! text-[#ff708f]!"
+                      >
                         {audioError}
                       </p>
                     ) : null}
@@ -852,26 +881,19 @@ export default function CampaignBuilder() {
                     />
                   </div>
                   <div>
-                    <span className="seller-label">Ad language</span>
-                    <div
-                      className={styles["seller-chips"]}
+                    <span className="seller-label" id="sellerLanguagesLabel">
+                      Ad language
+                    </span>
+                    <CheckboxChips
                       id="sellerLanguages"
-                    >
-                      {LANGUAGES.map((lang) => (
-                        <button
-                          key={lang}
-                          type="button"
-                          className={cn(
-                            styles["seller-chip"],
-                            campaign.languages.includes(lang) &&
-                              styles.selected,
-                          )}
-                          onClick={() => toggleLanguage(lang)}
-                        >
-                          {lang}
-                        </button>
-                      ))}
-                    </div>
+                      labelledBy="sellerLanguagesLabel"
+                      className={styles["seller-chips"]}
+                      chipClassName={styles["seller-chip"]}
+                      selectedClassName={styles.selected}
+                      options={LANGUAGES}
+                      selected={campaign.languages}
+                      onToggle={toggleLanguage}
+                    />
                   </div>
                   <div
                     style={{
@@ -886,6 +908,7 @@ export default function CampaignBuilder() {
                           <textarea
                             id="sellerSms"
                             maxLength={160}
+                            aria-describedby="sellerSmsCount"
                             value={campaign.sms}
                             placeholder="Get 20% off today. Shop now."
                             onChange={(e) => update("sms", e.target.value)}
@@ -919,7 +942,7 @@ export default function CampaignBuilder() {
                             <div
                               id="sellerUrlPreview"
                               style={{
-                                color: "#ff6a98",
+                                color: "#ff5d90",
                                 marginTop: 8,
                                 wordBreak: "break-all",
                               }}
@@ -933,7 +956,7 @@ export default function CampaignBuilder() {
                   </div>
                   <div
                     style={{
-                      border: "1px solid rgba(255,79,132,.28)",
+                      border: "1px solid rgba(255,75,131,.28)",
                       background: "rgba(255,25,114,.05)",
                       borderRadius: 14,
                       padding: 15,
@@ -954,6 +977,7 @@ export default function CampaignBuilder() {
                       type="button"
                       className="btn fill"
                       id="sellerFullPreview"
+                      aria-label="Preview full ad"
                       onClick={() => setShowPreview(true)}
                     >
                       &#9658; Preview full ad
@@ -977,7 +1001,7 @@ export default function CampaignBuilder() {
                 <div className={styles["seller-section-head"]}>
                   <div className={styles["seller-num"]}>5</div>
                   <div>
-                    <h2>Review &amp; submit</h2>
+                    <h2 tabIndex={-1}>Review &amp; submit</h2>
                     <p>Final campaign summary before submission.</p>
                   </div>
                 </div>
@@ -987,7 +1011,7 @@ export default function CampaignBuilder() {
                 >
                   {reviewItems.map(([k, v]) => (
                     <div className="seller-review-card" key={k}>
-                      <small style={{ color: "#80899a" }}>{k}</small>
+                      <small style={{ color: "#8e98a8" }}>{k}</small>
                       <b style={{ display: "block", marginTop: 4 }}>{v}</b>
                     </div>
                   ))}
@@ -1012,6 +1036,7 @@ export default function CampaignBuilder() {
                     type="button"
                     className="btn"
                     id="sellerReviewPreview"
+                    aria-label="Preview ad"
                     onClick={() => setShowPreview(true)}
                   >
                     &#9658; Preview ad
@@ -1086,7 +1111,8 @@ export default function CampaignBuilder() {
                 }}
               />
               <small>Your budget</small>
-              <h2 id="sellerSideBudget">{formatPKR(campaign.budget)}</h2>
+              {/* A figure, not a heading (A11Y-28). */}
+              <p id="sellerSideBudget">{formatPKR(campaign.budget)}</p>
               <div className={styles["seller-strength"]}>
                 <b>
                   Campaign strength:{" "}

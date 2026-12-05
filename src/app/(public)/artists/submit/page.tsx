@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import MarketingHero from "@/components/public/MarketingHero";
+import PageShell from "@/components/public/PageShell";
 import ArtistSubmitForm from "@/components/public/forms/ArtistSubmitForm";
 
 const TITLE = "Send Us Your Music";
@@ -22,9 +23,11 @@ export const metadata: Metadata = {
   },
 };
 
+// PageShell gives it the same top offset as every other inner page, so
+// the kicker and headline start below the fixed chrome (RES-02).
 export default function ArtistSubmitPage() {
   return (
-    <div>
+    <PageShell>
       <MarketingHero
         kicker="Artist submission"
         title={TITLE}
@@ -35,6 +38,6 @@ export default function ArtistSubmitPage() {
           <ArtistSubmitForm />
         </section>
       </div>
-    </div>
+    </PageShell>
   );
 }
